@@ -125,6 +125,13 @@ module "agent" {
       var.agent_runtime_config.auth_config.expected_oidc_audience != null ? {
         EXPECTED_OIDC_AUDIENCE = var.agent_runtime_config.auth_config.expected_oidc_audience
       } : {},
+      var.agent_runtime_config.model_name != null ? {
+        MODEL_NAME = var.agent_runtime_config.model_name
+      } : {},
+      var.agent_runtime_config.thinking_level != null ? {
+        THINKING_LEVEL = var.agent_runtime_config.thinking_level
+      } : {},
+      var.agent_runtime_config.environment_variables,
     )
     identity_type = "AGENT_IDENTITY"
     max_instances = var.agent_runtime_config.max_instances

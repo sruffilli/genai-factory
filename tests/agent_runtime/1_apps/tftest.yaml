@@ -19,4 +19,5 @@ tests:
   simple:
   a2a:
   agent_gateways:
+  custom_env:
   existing_network_attachment:

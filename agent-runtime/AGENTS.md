@@ -29,7 +29,7 @@ The `agent-runtime` factory deploys **Vertex AI Agent Engine** runtimes (ADK and
   - Sample A2A agent: [`1-apps/apps/adk-a2a/`](./1-apps/apps/adk-a2a)
 - **Tests** ([`tests/agent_runtime/`](../tests/agent_runtime)):
   - `0_prereqs`: `simple`, `no_host_prj`
-  - `1_apps`: `simple`, `a2a`, `agent_gateways`, `existing_network_attachment`
+  - `1_apps`: `simple`, `a2a`, `agent_gateways`, `custom_env`, `existing_network_attachment`
   - Unit tests: [`tests/agent_runtime/test_firestore_idor.py`](../tests/agent_runtime/test_firestore_idor.py)
 
 ## Testing & Inventory Regeneration
@@ -46,7 +46,7 @@ for t in simple no_host_prj; do
 done
 
 # Regenerate 1-apps inventories
-for t in simple a2a agent_gateways existing_network_attachment; do
+for t in simple a2a agent_gateways custom_env existing_network_attachment; do
   uv run tools/plan_summary.py agent-runtime/1-apps \
     tests/agent_runtime/1_apps/${t}.tfvars \
     > tests/agent_runtime/1_apps/${t}.yaml

@@ -36,13 +36,35 @@ variable "agent_runtime_config" {
     enable_adk_telemetry       = optional(bool, true)
     enable_psc_i               = optional(bool, true)
     enable_runtime_bound_token = optional(bool, false)
+    environment_variables      = optional(map(string), {})
     max_instances              = optional(number, 5)
     min_instances              = optional(number, 1)
     model_location             = optional(string, "eu")
+    model_name                 = optional(string)
     python_version             = optional(string, "3.13")
+    thinking_level             = optional(string)
   })
   nullable = false
   default  = {}
+
+  validation {
+    condition = (
+      var.agent_runtime_config.thinking_level == null
+      || contains(
+        ["MINIMAL", "LOW", "MEDIUM", "HIGH"],
+        var.agent_runtime_config.thinking_level
+      )
+    )
+    error_message = "The thinking_level must be 'MINIMAL', 'LOW', 'MEDIUM', or 'HIGH'."
+  }
+
+  validation {
+    condition = alltrue([
+      for k, v in var.agent_runtime_config.environment_variables :
+      k != "" && v != null
+    ])
+    error_message = "Environment variable keys must be non-empty and values must not be null."
+  }
 }
 
 variable "dns_peering_configs" {
