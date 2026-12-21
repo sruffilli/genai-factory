@@ -67,6 +67,11 @@ values:
       - serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
     role: roles/storage.objectUser
     timeouts:
+  module.projects.module.projects-iam["service-01"].google_compute_shared_vpc_service_project.shared_vpc_service[0]:
+    deletion_policy:
+    host_project: host-prj
+    service_project: your-prefix-gf-geap-0
+    timeouts:
   ? module.projects.module.projects-iam["service-01"].google_org_policy_policy.default["discoveryengine.managed.disableCustomMcpServerConnector"]
   : dry_run_spec: []
     name: projects/your-prefix-gf-geap-0/policies/discoveryengine.managed.disableCustomMcpServerConnector
@@ -97,100 +102,130 @@ values:
             parameters:
             values: []
     timeouts:
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["$custom_roles:psc_manager"]:
-    condition: []
-    project: your-prefix-gf-geap-0
-    role: projects/your-prefix-gf-geap-0/roles/psc_manager
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/agentregistry.admin"]:
-    condition: []
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
-    project: your-prefix-gf-geap-0
-    role: roles/agentregistry.admin
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/compute.networkAdmin"]:
-    condition: []
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
-    project: your-prefix-gf-geap-0
-    role: roles/compute.networkAdmin
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/discoveryengine.admin"]:
-    condition: []
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
-    project: your-prefix-gf-geap-0
-    role: roles/discoveryengine.admin
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/iam.accessPolicyAdmin"]:
-    condition: []
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
-    project: your-prefix-gf-geap-0
-    role: roles/iam.accessPolicyAdmin
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/iap.admin"]:
-    condition: []
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
-    project: your-prefix-gf-geap-0
-    role: roles/iap.admin
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/modelarmor.admin"]:
-    condition: []
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
-    project: your-prefix-gf-geap-0
-    role: roles/modelarmor.admin
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/modelarmor.calloutUser"]:
-    condition: []
-    project: your-prefix-gf-geap-0
-    role: roles/modelarmor.calloutUser
-  ? module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/modelarmor.floorSettingsAdmin"]
-  : condition: []
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
-    project: your-prefix-gf-geap-0
-    role: roles/modelarmor.floorSettingsAdmin
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/modelarmor.user"]:
-    condition: []
-    project: your-prefix-gf-geap-0
-    role: roles/modelarmor.user
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/networksecurity.admin"]:
-    condition: []
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
-    project: your-prefix-gf-geap-0
-    role: roles/networksecurity.admin
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/networkservices.admin"]:
-    condition: []
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
-    project: your-prefix-gf-geap-0
-    role: roles/networkservices.admin
-  ? module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/secretmanager.secretAccessor"]
-  : condition: []
-    project: your-prefix-gf-geap-0
-    role: roles/secretmanager.secretAccessor
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/secretmanager.viewer"]:
-    condition: []
-    project: your-prefix-gf-geap-0
-    role: roles/secretmanager.viewer
-  ? module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/serviceusage.serviceUsageConsumer"]
-  : condition: []
-    project: your-prefix-gf-geap-0
-    role: roles/serviceusage.serviceUsageConsumer
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/storage.admin"]:
-    condition: []
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
-    project: your-prefix-gf-geap-0
-    role: roles/storage.admin
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.bindings["iac_rw_project_iam_delegated"]:
+  module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iac_rw_project_iam_delegated"]:
     condition:
       - description: Automation service account delegated grants.
         expression: api.getAttribute('iam.googleapis.com/modifiedGrantsByRole', []).hasOnly(['roles/discoveryengine.agentspaceRestrictedUser',
           'roles/networkservices.viewer', 'projects/your-prefix-gf-geap-0/roles/discoveryengineUserBusinessAiCodeOnly'])
         title: iac_rw_delegated_grants
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
+    member: serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
     project: your-prefix-gf-geap-0
     role: roles/resourcemanager.projectIamAdmin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/agentregistry.admin"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
+    project: your-prefix-gf-geap-0
+    role: roles/agentregistry.admin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/compute.networkAdmin"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
+    project: your-prefix-gf-geap-0
+    role: roles/compute.networkAdmin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/discoveryengine.admin"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
+    project: your-prefix-gf-geap-0
+    role: roles/discoveryengine.admin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/iam.accessPolicyAdmin"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
+    project: your-prefix-gf-geap-0
+    role: roles/iam.accessPolicyAdmin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/iap.admin"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
+    project: your-prefix-gf-geap-0
+    role: roles/iap.admin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/modelarmor.admin"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
+    project: your-prefix-gf-geap-0
+    role: roles/modelarmor.admin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/modelarmor.floorSettingsAdmin"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
+    project: your-prefix-gf-geap-0
+    role: roles/modelarmor.floorSettingsAdmin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/networksecurity.admin"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
+    project: your-prefix-gf-geap-0
+    role: roles/networksecurity.admin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/networkservices.admin"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
+    project: your-prefix-gf-geap-0
+    role: roles/networkservices.admin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/serviceusage.serviceUsageConsumer"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
+    project: your-prefix-gf-geap-0
+    role: roles/serviceusage.serviceUsageConsumer
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/storage.admin"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
+    project: your-prefix-gf-geap-0
+    role: roles/storage.admin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_agents/_self_/agentgateway-$custom_roles:psc_manager"]
+  : condition: []
+    project: your-prefix-gf-geap-0
+    role: projects/your-prefix-gf-geap-0/roles/psc_manager
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_agents/_self_/aiplatform-roles/modelarmor.user"]
+  : condition: []
+    project: your-prefix-gf-geap-0
+    role: roles/modelarmor.user
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_agents/_self_/dep-roles/modelarmor.calloutUser"]
+  : condition: []
+    project: your-prefix-gf-geap-0
+    role: roles/modelarmor.calloutUser
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_agents/_self_/dep-roles/modelarmor.user"]
+  : condition: []
+    project: your-prefix-gf-geap-0
+    role: roles/modelarmor.user
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_agents/_self_/dep-roles/serviceusage.serviceUsageConsumer"]
+  : condition: []
+    project: your-prefix-gf-geap-0
+    role: roles/serviceusage.serviceUsageConsumer
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_agents/_self_/discoveryengine-roles/secretmanager.secretAccessor"]
+  : condition: []
+    project: your-prefix-gf-geap-0
+    role: roles/secretmanager.secretAccessor
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_agents/_self_/discoveryengine-roles/secretmanager.viewer"]
+  : condition: []
+    project: your-prefix-gf-geap-0
+    role: roles/secretmanager.viewer
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.shared_vpc_host_iam["$iam_principals:service_accounts/_self_/iac-rw"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
+    project: host-prj
+    role: roles/compute.networkUser
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.shared_vpc_host_iam_additive["iac_rw_dns_reader"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
+    project: host-prj
+    role: roles/dns.reader
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.shared_vpc_host_iam_additive["iac_rw_ncc_consumer_network_admin"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
+    project: host-prj
+    role: roles/networkconnectivity.consumerNetworkAdmin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.shared_vpc_host_iam_additive["iac_rw_network_viewer"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-geap-0.iam.gserviceaccount.com
+    project: host-prj
+    role: roles/compute.networkViewer
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.shared_vpc_host_robots["roles/compute.networkUser:agentgateway"]
+  : condition: []
+    project: host-prj
+    role: roles/compute.networkUser
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.shared_vpc_host_robots["roles/dns.peer:agentgateway"]
+  : condition: []
+    project: host-prj
+    role: roles/dns.peer
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.shared_vpc_host_robots["roles/dns.reader:agentgateway"]
+  : condition: []
+    project: host-prj
+    role: roles/dns.reader
   module.projects.module.projects["service-01"].data.google_storage_project_service_account.gcs_sa[0]:
     project: your-prefix-gf-geap-0
     user_project:
@@ -513,11 +548,11 @@ values:
     triggers_replace:
 
 counts:
+  google_compute_shared_vpc_service_project: 1
   google_org_policy_policy: 2
   google_project: 1
-  google_project_iam_binding: 17
   google_project_iam_custom_role: 2
-  google_project_iam_member: 25
+  google_project_iam_member: 51
   google_project_service: 17
   google_project_service_identity: 9
   google_service_account: 1
@@ -527,7 +562,7 @@ counts:
   google_storage_project_service_account: 1
   local_file: 2
   modules: 5
-  resources: 82
+  resources: 92
   terraform_data: 2
 
 outputs:

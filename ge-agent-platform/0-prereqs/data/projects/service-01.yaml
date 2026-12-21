@@ -86,8 +86,43 @@ service_accounts:
   # Automation SA
   iac-rw: {}
 
-# Grant roles
-iam_by_principals:
+shared_vpc_service_config:
+  host_project: $project_ids:host
+  network_users:
+    # Agent Gateway: allows creating the PSC network attachment
+    # in the shared VPC
+    - $iam_principals:service_accounts/_self_/iac-rw
+  service_agent_iam:
+    # Agent Gateway: project-level networkUser allows using the host subnet
+    # and includes compute.networks.get/list and subnetworks.get; add
+    # roles/compute.networkViewer if narrowed to service_agent_subnet_iam
+    roles/compute.networkUser:
+      - $service_agents:agentgateway
+    # Agent Gateway: allows the service agent to peer with private Cloud DNS
+    # zones in the host project
+    roles/dns.peer:
+      - $service_agents:agentgateway
+    # Agent Gateway: allows the service agent to list Cloud DNS managed zones
+    # in the host project when validating DNS peering configuration
+    roles/dns.reader:
+      - $service_agents:agentgateway
+  iam_bindings_additive:
+    iac_rw_network_viewer:
+      # Agent Gateway: allows backend validation of network resources
+      role: roles/compute.networkViewer
+      member: $iam_principals:service_accounts/_self_/iac-rw
+    iac_rw_dns_reader:
+      # Agent Gateway: allows validation of DNS resources
+      role: roles/dns.reader
+      member: $iam_principals:service_accounts/_self_/iac-rw
+    iac_rw_ncc_consumer_network_admin:
+      # Agent Gateway: allows the connectivity template to validate the target
+      # VPC, its subnets and the network attachment on create and update
+      role: roles/networkconnectivity.consumerNetworkAdmin
+      member: $iam_principals:service_accounts/_self_/iac-rw
+
+# Grant roles (additive so existing members are preserved on project_reuse)
+iam_by_principals_additive:
   $iam_principals:service_accounts/_self_/iac-rw:
     # To create GCS bucket for Terraform state
     - roles/storage.admin
@@ -126,10 +161,9 @@ iam_by_principals:
 # Delegated grant: iac-rw can set project IAM, but the condition limits it to
 # granting the Antigravity custom role, the Agentspace Restricted User role,
 # and Network Services Viewer for cross-project Agent Gateway consumers.
-iam_bindings:
+iam_bindings_additive:
   iac_rw_project_iam_delegated:
-    members:
-      - $iam_principals:service_accounts/_self_/iac-rw
+    member: $iam_principals:service_accounts/_self_/iac-rw
     role: roles/resourcemanager.projectIamAdmin
     condition:
       title: iac_rw_delegated_grants
@@ -140,4 +174,4 @@ iam_bindings:
         api.getAttribute('iam.googleapis.com/modifiedGrantsByRole',
         []).hasOnly(['roles/discoveryengine.agentspaceRestrictedUser',
         'roles/networkservices.viewer',
-        'projects/${projects["service-01"]}/roles/discoveryengineUserBusinessAiCodeOnly'])
+        'projects/${projects["_self_"]}/roles/discoveryengineUserBusinessAiCodeOnly'])

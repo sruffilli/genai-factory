@@ -31,7 +31,7 @@ locals {
     )
   }
   projects = merge({
-    for k, v in try(module.projects.projects, {}) : k => {
+    for k, v in try(module.host_project[0].projects, {}) : k => {
       id     = v.project_id
       number = v.number
     }

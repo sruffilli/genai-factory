@@ -51,10 +51,18 @@ variable "prefix" {
 }
 
 variable "project_config" {
-  description = "The project configuration."
+  description = "The project configuration. Set project_reuse to adopt an existing service project."
   type = object({
     billing_account_id = optional(string)
     parent             = optional(string)
+    project_reuse = optional(object({
+      attributes = optional(object({
+        name             = string
+        number           = number
+        services_enabled = optional(list(string), [])
+      }))
+      use_data_source = optional(bool, true)
+    }))
   })
   nullable = false
   validation {
@@ -63,6 +71,13 @@ variable "project_config" {
       can(regex("(organizations|folders)/[0-9]+", var.project_config.parent))
     )
     error_message = "Parent must be of the form folders/folder_id or organizations/organization_id."
+  }
+  validation {
+    condition = (
+      try(var.project_config.project_reuse.use_data_source, null) != false ||
+      try(var.project_config.project_reuse.attributes, null) != null
+    )
+    error_message = "project_reuse.use_data_source can be false only when project_reuse.attributes is set."
   }
 }
 

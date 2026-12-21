@@ -59,11 +59,12 @@ def test_no_project_scoped_sa_impersonation_roles_in_project_yamls(
         f"{yaml_path}: {role} must be scoped to specific service accounts via "
         "iam_sa_roles, not granted project-wide under 'iam'.")
 
-  for principal, roles in (data.get("iam_by_principals") or {}).items():
-    for role in (roles or []):
-      assert role not in DISALLOWED_PROJECT_SCOPED_SA_ROLES, (
-          f"{yaml_path}: {principal} granted {role} project-wide under "
-          "'iam_by_principals'; scope via service_accounts.<sa>.iam_sa_roles.")
+  for field in ("iam_by_principals", "iam_by_principals_additive"):
+    for principal, roles in (data.get(field) or {}).items():
+      for role in (roles or []):
+        assert role not in DISALLOWED_PROJECT_SCOPED_SA_ROLES, (
+            f"{yaml_path}: {principal} granted {role} project-wide under "
+            f"{field!r}; scope via service_accounts.<sa>.iam_sa_roles.")
 
   for key, binding in (data.get("iam_bindings") or {}).items():
     role = (binding or {}).get("role")

@@ -679,6 +679,104 @@ values:
     routing_policy: []
     ttl: 300
     type: A
+  module.host_project[0].module.projects-iam["host"].google_compute_shared_vpc_host_project.shared_vpc_host[0]:
+    deletion_policy: DELETE
+    project: test-gf-ar-hp-0
+    timeouts:
+  module.host_project[0].module.projects["host"].google_project.project[0]:
+    auto_create_network: false
+    billing_account: 012345-678901-ABCDEF
+    deletion_policy: DELETE
+    effective_labels:
+      goog-terraform-provisioned: 'true'
+    folder_id: '1234567890'
+    labels:
+    name: test-gf-ar-hp-0
+    org_id:
+    project_id: test-gf-ar-hp-0
+    tags:
+    terraform_labels:
+      goog-terraform-provisioned: 'true'
+    timeouts:
+  module.host_project[0].module.projects["host"].google_project_iam_member.service_agents["agentgateway"]:
+    condition: []
+    project: test-gf-ar-hp-0
+    role: roles/agentgateway.serviceAgent
+  module.host_project[0].module.projects["host"].google_project_iam_member.service_agents["compute-system"]:
+    condition: []
+    project: test-gf-ar-hp-0
+    role: roles/compute.serviceAgent
+  module.host_project[0].module.projects["host"].google_project_iam_member.service_agents["dns"]:
+    condition: []
+    project: test-gf-ar-hp-0
+    role: roles/dns.serviceAgent
+  module.host_project[0].module.projects["host"].google_project_iam_member.service_agents["networkactions"]:
+    condition: []
+    project: test-gf-ar-hp-0
+    role: roles/networkactions.serviceAgent
+  module.host_project[0].module.projects["host"].google_project_iam_member.service_agents["networkconnectivity"]:
+    condition: []
+    project: test-gf-ar-hp-0
+    role: roles/networkconnectivity.serviceAgent
+  module.host_project[0].module.projects["host"].google_project_service.project_services["compute.googleapis.com"]:
+    deletion_policy: DELETE
+    disable_dependent_services: false
+    disable_on_destroy: false
+    project: test-gf-ar-hp-0
+    service: compute.googleapis.com
+    timeouts:
+  module.host_project[0].module.projects["host"].google_project_service.project_services["dns.googleapis.com"]:
+    deletion_policy: DELETE
+    disable_dependent_services: false
+    disable_on_destroy: false
+    project: test-gf-ar-hp-0
+    service: dns.googleapis.com
+    timeouts:
+  ? module.host_project[0].module.projects["host"].google_project_service.project_services["networkconnectivity.googleapis.com"]
+  : deletion_policy: DELETE
+    disable_dependent_services: false
+    disable_on_destroy: false
+    project: test-gf-ar-hp-0
+    service: networkconnectivity.googleapis.com
+    timeouts:
+  module.host_project[0].module.projects["host"].google_project_service.project_services["networksecurity.googleapis.com"]:
+    deletion_policy: DELETE
+    disable_dependent_services: false
+    disable_on_destroy: false
+    project: test-gf-ar-hp-0
+    service: networksecurity.googleapis.com
+    timeouts:
+  module.host_project[0].module.projects["host"].google_project_service.project_services["networkservices.googleapis.com"]:
+    deletion_policy: DELETE
+    disable_dependent_services: false
+    disable_on_destroy: false
+    project: test-gf-ar-hp-0
+    service: networkservices.googleapis.com
+    timeouts:
+  module.host_project[0].module.projects["host"].google_project_service_identity.default["dns.googleapis.com"]:
+    project: test-gf-ar-hp-0
+    service: dns.googleapis.com
+    timeouts:
+  ? module.host_project[0].module.projects["host"].google_project_service_identity.default["networkconnectivity.googleapis.com"]
+  : project: test-gf-ar-hp-0
+    service: networkconnectivity.googleapis.com
+    timeouts:
+  module.host_project[0].module.projects["host"].google_project_service_identity.default["networksecurity.googleapis.com"]:
+    project: test-gf-ar-hp-0
+    service: networksecurity.googleapis.com
+    timeouts:
+  module.host_project[0].module.projects["host"].google_project_service_identity.default["networkservices.googleapis.com"]:
+    project: test-gf-ar-hp-0
+    service: networkservices.googleapis.com
+    timeouts:
+  module.host_project[0].terraform_data.defaults_preconditions:
+    input:
+    output:
+    triggers_replace:
+  module.host_project[0].terraform_data.project_preconditions:
+    input:
+    output:
+    triggers_replace:
   module.projects.module.buckets["service-01/iac-state"].google_storage_bucket.bucket[0]:
     autoclass: []
     cors: []
@@ -714,14 +812,11 @@ values:
       - serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
     role: roles/storage.objectUser
     timeouts:
-  module.projects.module.projects-iam["host"].google_project_iam_binding.authoritative["roles/compute.networkUser"]:
-    condition: []
-    project: test-gf-ar-hp-0
-    role: roles/compute.networkUser
-  module.projects.module.projects-iam["host"].google_project_iam_binding.authoritative["roles/dns.peer"]:
-    condition: []
-    project: test-gf-ar-hp-0
-    role: roles/dns.peer
+  module.projects.module.projects-iam["service-01"].google_compute_shared_vpc_service_project.shared_vpc_service[0]:
+    deletion_policy:
+    host_project: test-gf-ar-hp-0
+    service_project: test-gf-ar-0
+    timeouts:
   module.projects.module.projects-iam["service-01"].google_org_policy_policy.default["compute.restrictSharedVpcSubnetworks"]:
     dry_run_spec: []
     name: projects/test-gf-ar-0/policies/compute.restrictSharedVpcSubnetworks
@@ -740,153 +835,76 @@ values:
                   - projects/test-gf-ar-hp-0/regions/europe-west1/subnetworks/sub-0
                 denied_values:
     timeouts:
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["$custom_roles:psc_manager"]:
-    condition: []
-    project: test-gf-ar-0
-    role: projects/test-gf-ar-0/roles/psc_manager
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/aiplatform.admin"]:
-    condition: []
-    members:
-      - serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
-    project: test-gf-ar-0
-    role: roles/aiplatform.admin
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/artifactregistry.admin"]:
-    condition: []
-    members:
-      - serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
-    project: test-gf-ar-0
-    role: roles/artifactregistry.admin
-  ? module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/cloudbuild.builds.editor"]
-  : condition: []
-    members:
-      - serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
-    project: test-gf-ar-0
-    role: roles/cloudbuild.builds.editor
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/datastore.owner"]:
-    condition: []
-    members:
-      - serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
-    project: test-gf-ar-0
-    role: roles/datastore.owner
-  ? module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/serviceusage.serviceUsageAdmin"]
-  : condition: []
-    members:
-      - serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
-    project: test-gf-ar-0
-    role: roles/serviceusage.serviceUsageAdmin
-  ? module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/serviceusage.serviceUsageConsumer"]
-  : condition: []
-    members:
-      - serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
-    project: test-gf-ar-0
-    role: roles/serviceusage.serviceUsageConsumer
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/storage.admin"]:
-    condition: []
-    members:
-      - serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
-    project: test-gf-ar-0
-    role: roles/storage.admin
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/storage.objectUser"]:
-    condition: []
-    members:
-      - serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
-    project: test-gf-ar-0
-    role: roles/storage.objectUser
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.bindings["iac_rw_project_iam_delegated"]:
+  module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iac_rw_project_iam_delegated"]:
     condition:
       - description: Automation service account delegated grants.
         expression: api.getAttribute('iam.googleapis.com/modifiedGrantsByRole', []).hasOnly(['roles/datastore.user'])
         title: iac_rw_delegated_grants
-    members:
-      - serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
+    member: serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
     project: test-gf-ar-0
     role: roles/resourcemanager.projectIamAdmin
-  module.projects.module.projects["host"].google_project.project[0]:
-    auto_create_network: false
-    billing_account: 012345-678901-ABCDEF
-    deletion_policy: DELETE
-    effective_labels:
-      goog-terraform-provisioned: 'true'
-    folder_id: '1234567890'
-    labels:
-    name: test-gf-ar-hp-0
-    org_id:
-    project_id: test-gf-ar-hp-0
-    tags:
-    terraform_labels:
-      goog-terraform-provisioned: 'true'
-    timeouts:
-  module.projects.module.projects["host"].google_project_iam_member.service_agents["agentgateway"]:
-    condition: []
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-$custom_roles:psc_manager"]
+  : condition: []
+    member: serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
+    project: test-gf-ar-0
+    role: projects/test-gf-ar-0/roles/psc_manager
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/aiplatform.admin"]
+  : condition: []
+    member: serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
+    project: test-gf-ar-0
+    role: roles/aiplatform.admin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/artifactregistry.admin"]
+  : condition: []
+    member: serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
+    project: test-gf-ar-0
+    role: roles/artifactregistry.admin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/cloudbuild.builds.editor"]
+  : condition: []
+    member: serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
+    project: test-gf-ar-0
+    role: roles/cloudbuild.builds.editor
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/datastore.owner"]
+  : condition: []
+    member: serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
+    project: test-gf-ar-0
+    role: roles/datastore.owner
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/serviceusage.serviceUsageAdmin"]
+  : condition: []
+    member: serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
+    project: test-gf-ar-0
+    role: roles/serviceusage.serviceUsageAdmin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/serviceusage.serviceUsageConsumer"]
+  : condition: []
+    member: serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
+    project: test-gf-ar-0
+    role: roles/serviceusage.serviceUsageConsumer
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/storage.admin"]
+  : condition: []
+    member: serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
+    project: test-gf-ar-0
+    role: roles/storage.admin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/storage.objectUser"]
+  : condition: []
+    member: serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
+    project: test-gf-ar-0
+    role: roles/storage.objectUser
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_agents/_self_/aiplatform-$custom_roles:psc_manager"]
+  : condition: []
+    project: test-gf-ar-0
+    role: projects/test-gf-ar-0/roles/psc_manager
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.shared_vpc_host_iam["$iam_principals:service_accounts/_self_/iac-rw"]
+  : condition: []
+    member: serviceAccount:iac-rw@test-gf-ar-0.iam.gserviceaccount.com
     project: test-gf-ar-hp-0
-    role: roles/agentgateway.serviceAgent
-  module.projects.module.projects["host"].google_project_iam_member.service_agents["compute-system"]:
-    condition: []
+    role: roles/compute.networkUser
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.shared_vpc_host_robots["roles/compute.networkUser:aiplatform"]
+  : condition: []
     project: test-gf-ar-hp-0
-    role: roles/compute.serviceAgent
-  module.projects.module.projects["host"].google_project_iam_member.service_agents["dns"]:
-    condition: []
+    role: roles/compute.networkUser
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.shared_vpc_host_robots["roles/dns.peer:aiplatform"]
+  : condition: []
     project: test-gf-ar-hp-0
-    role: roles/dns.serviceAgent
-  module.projects.module.projects["host"].google_project_iam_member.service_agents["networkactions"]:
-    condition: []
-    project: test-gf-ar-hp-0
-    role: roles/networkactions.serviceAgent
-  module.projects.module.projects["host"].google_project_iam_member.service_agents["networkconnectivity"]:
-    condition: []
-    project: test-gf-ar-hp-0
-    role: roles/networkconnectivity.serviceAgent
-  module.projects.module.projects["host"].google_project_service.project_services["compute.googleapis.com"]:
-    deletion_policy: DELETE
-    disable_dependent_services: false
-    disable_on_destroy: false
-    project: test-gf-ar-hp-0
-    service: compute.googleapis.com
-    timeouts:
-  module.projects.module.projects["host"].google_project_service.project_services["dns.googleapis.com"]:
-    deletion_policy: DELETE
-    disable_dependent_services: false
-    disable_on_destroy: false
-    project: test-gf-ar-hp-0
-    service: dns.googleapis.com
-    timeouts:
-  module.projects.module.projects["host"].google_project_service.project_services["networkconnectivity.googleapis.com"]:
-    deletion_policy: DELETE
-    disable_dependent_services: false
-    disable_on_destroy: false
-    project: test-gf-ar-hp-0
-    service: networkconnectivity.googleapis.com
-    timeouts:
-  module.projects.module.projects["host"].google_project_service.project_services["networksecurity.googleapis.com"]:
-    deletion_policy: DELETE
-    disable_dependent_services: false
-    disable_on_destroy: false
-    project: test-gf-ar-hp-0
-    service: networksecurity.googleapis.com
-    timeouts:
-  module.projects.module.projects["host"].google_project_service.project_services["networkservices.googleapis.com"]:
-    deletion_policy: DELETE
-    disable_dependent_services: false
-    disable_on_destroy: false
-    project: test-gf-ar-hp-0
-    service: networkservices.googleapis.com
-    timeouts:
-  module.projects.module.projects["host"].google_project_service_identity.default["dns.googleapis.com"]:
-    project: test-gf-ar-hp-0
-    service: dns.googleapis.com
-    timeouts:
-  module.projects.module.projects["host"].google_project_service_identity.default["networkconnectivity.googleapis.com"]:
-    project: test-gf-ar-hp-0
-    service: networkconnectivity.googleapis.com
-    timeouts:
-  module.projects.module.projects["host"].google_project_service_identity.default["networksecurity.googleapis.com"]:
-    project: test-gf-ar-hp-0
-    service: networksecurity.googleapis.com
-    timeouts:
-  module.projects.module.projects["host"].google_project_service_identity.default["networkservices.googleapis.com"]:
-    project: test-gf-ar-hp-0
-    service: networkservices.googleapis.com
-    timeouts:
+    role: roles/dns.peer
   module.projects.module.projects["service-01"].data.google_logging_project_settings.logging_sa[0]:
     project: test-gf-ar-0
   module.projects.module.projects["service-01"].data.google_storage_project_service_account.gcs_sa[0]:
@@ -1319,15 +1337,6 @@ values:
     project: test-gf-ar-hp-0
     tags:
     timeouts:
-  module.vpc[0].google_compute_shared_vpc_host_project.shared_vpc_host[0]:
-    deletion_policy: DELETE
-    project: test-gf-ar-hp-0
-    timeouts:
-  module.vpc[0].google_compute_shared_vpc_service_project.service_projects["test-gf-ar-0"]:
-    deletion_policy:
-    host_project: test-gf-ar-hp-0
-    service_project: test-gf-ar-0
-    timeouts:
   module.vpc[0].google_compute_subnetwork.proxy_only["europe-west1/proxy-only-sub-0"]:
     deletion_policy: DELETE
     description: Terraform-managed proxy-only subnet for Regional HTTPS, Internal
@@ -1384,9 +1393,8 @@ counts:
   google_network_services_gateway: 1
   google_org_policy_policy: 1
   google_project: 2
-  google_project_iam_binding: 12
   google_project_iam_custom_role: 1
-  google_project_iam_member: 32
+  google_project_iam_member: 46
   google_project_service: 20
   google_project_service_identity: 11
   google_service_account: 1
@@ -1395,9 +1403,9 @@ counts:
   google_storage_bucket_iam_binding: 1
   google_storage_project_service_account: 1
   local_file: 2
-  modules: 12
-  resources: 145
-  terraform_data: 2
+  modules: 13
+  resources: 149
+  terraform_data: 4
 
 outputs:
   buckets:
