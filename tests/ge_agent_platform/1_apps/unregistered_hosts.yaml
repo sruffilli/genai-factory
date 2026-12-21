@@ -1,0 +1,249 @@
+---
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+values:
+  google_agent_registry_service.agent_registry_services["registered-api"]:
+    agent_spec: []
+    deletion_policy: PREVENT
+    description:
+    display_name: Registered API
+    endpoint_spec:
+      - type: NO_SPEC
+    interfaces:
+      - protocol_binding: HTTP_JSON
+        url: https://api.example.com
+    location: europe-west1
+    mcp_server_spec: []
+    project: my-project-id
+    service_id: registered-api
+    timeouts:
+  google_compute_network_attachment.agw_network_attachment:
+    connection_preference: ACCEPT_MANUAL
+    deletion_policy: DELETE
+    description:
+    name: agw-geap
+    producer_accept_lists:
+      - my-project-id
+    producer_reject_lists:
+    project: my-project-id
+    region: europe-west1
+    subnetworks:
+      - projects/my-project-id/regions/europe-west1/subnetworks/sub-0
+    timeouts:
+  module.agent_gateway_egress.google_iam_project_access_policy.default["agw-geap"]:
+    access_policy_id: agw-geap
+    annotations:
+    deletion_policy: DELETE
+    details:
+      - rules:
+          - conditions:
+              - expression: destination.unregistered.host in ['iamcredentials.mtls.googleapis.com',
+                  'firestore.mtls.googleapis.com', 'telemetry.mtls.googleapis.com']
+                service: iap.googleapis.com
+            description: Multiple unregistered hosts normalized for case and duplicates
+            effect: ALLOW
+            excluded_principals: []
+            operation:
+              - excluded_permissions: []
+                permissions:
+                  - iap.googleapis.com/resources.egressViaIAP
+            principals:
+              - principal://agents.global.org-123456789012.system.id.goog/resources/aiplatform/projects/123456789012/locations/europe-west1/reasoningEngines/agent-0
+          - conditions:
+              - expression: destination.unregistered.host.endsWith('.example.com')
+                  || destination.unregistered.host == 'partner.example.org'
+                service: iap.googleapis.com
+            description: Null unregistered_hosts preserves raw OR condition
+            effect: ALLOW
+            excluded_principals: []
+            operation:
+              - excluded_permissions: []
+                permissions:
+                  - iap.googleapis.com/resources.egressViaIAP
+            principals:
+              - principal://goog/subject/user@example.com
+          - description: Verify service-level rule merges cleanly with unregistered_hosts
+            effect: ALLOW
+            excluded_principals: []
+            operation:
+              - excluded_permissions: []
+                permissions:
+                  - iap.googleapis.com/resources.egressViaIAP
+            principals:
+              - principal://agents.global.org-123456789012.system.id.goog/resources/aiplatform/projects/123456789012/locations/europe-west1/reasoningEngines/agent-0
+          - conditions:
+              - expression: destination.unregistered.host == 'ocr.example.com'
+                service: iap.googleapis.com
+            description: Single unregistered host deduplicated across case
+            effect: ALLOW
+            excluded_principals: []
+            operation:
+              - excluded_permissions: []
+                permissions:
+                  - iap.googleapis.com/resources.egressViaIAP
+            principals:
+              - principal://goog/subject/user@example.com
+          - conditions:
+              - expression: destination.unregistered.host == 'ocr.example.com' &&
+                  (destination.unregistered.method == 'GET' || destination.unregistered.method
+                  == 'POST')
+                service: iap.googleapis.com
+            description: Single unregistered host paired with OR condition
+            effect: ALLOW
+            excluded_principals: []
+            operation:
+              - excluded_permissions: []
+                permissions:
+                  - iap.googleapis.com/resources.egressViaIAP
+            principals:
+              - principal://agents.global.org-123456789012.system.id.goog/resources/aiplatform/projects/123456789012/locations/europe-west1/reasoningEngines/agent-0
+    display_name: GEAP Unregistered Hosts Policy
+    location: global
+    project: my-project-id
+    timeouts:
+  module.agent_gateway_egress.google_iam_projects_policy_binding.default["agw-geap"]:
+    annotations:
+    condition: []
+    deletion_policy: DELETE
+    display_name: GEAP Unregistered Hosts Policy
+    location: global
+    policy: projects/my-project-id/locations/global/accessPolicies/agw-geap
+    policy_binding_id: agw-geap
+    policy_kind: ACCESS
+    project: my-project-id
+    target:
+      - principal_set:
+        resource: //cloudresourcemanager.googleapis.com/projects/my-project-id
+    timeouts:
+  module.agent_gateway_egress.google_network_security_authz_policy.iap[0]:
+    action: CUSTOM
+    custom_provider:
+      - authz_extension:
+          - {}
+        cloud_iap: []
+    deletion_policy: DELETE
+    description:
+    effective_labels:
+      goog-terraform-provisioned: 'true'
+    http_rules: []
+    labels:
+    location: europe-west1
+    name: agw-geap-iap
+    network_rules: []
+    policy_profile: REQUEST_AUTHZ
+    project: my-project-id
+    target:
+      - load_balancing_scheme:
+    terraform_labels:
+      goog-terraform-provisioned: 'true'
+    timeouts:
+  module.agent_gateway_egress.google_network_services_agent_connectivity_template.default[0]:
+    access_path: AGENT_TO_ANYWHERE
+    access_types:
+      - PRIVATE
+    agent_compute:
+    agent_connectivity_template_id: agw-geap
+    deletion_policy: DELETE
+    deployment_model:
+    description: Terraform managed.
+    effective_labels:
+      goog-terraform-provisioned: 'true'
+    egress_network_config:
+      - dns_peering_config: []
+        tls_config: []
+        vpc_egress: ALL_TRAFFIC
+    labels:
+    location: europe-west1
+    project: my-project-id
+    terraform_labels:
+      goog-terraform-provisioned: 'true'
+    timeouts:
+  module.agent_gateway_egress.google_network_services_agent_gateway.default:
+    agent_connectivity_template: projects/123456789012/locations/europe-west1/agentConnectivityTemplates/agw-geap
+    deletion_policy: DELETE
+    description: Terraform managed.
+    effective_labels:
+      goog-terraform-provisioned: 'true'
+    google_managed:
+      - governed_access_path: AGENT_TO_ANYWHERE
+    labels:
+    location: europe-west1
+    name: agw-geap
+    network_config: []
+    project: my-project-id
+    protocols:
+    registries:
+      - //agentregistry.googleapis.com/projects/my-project-id/locations/europe-west1
+    self_managed: []
+    terraform_labels:
+      goog-terraform-provisioned: 'true'
+    timeouts:
+  module.agent_gateway_egress.google_network_services_authz_extension.iap[0]:
+    authority:
+    deletion_policy: DELETE
+    description:
+    effective_labels:
+      goog-terraform-provisioned: 'true'
+    fail_open: false
+    forward_attributes:
+    forward_headers:
+    labels:
+    load_balancing_scheme:
+    location: europe-west1
+    metadata:
+      iapPolicyVersion: V2
+    name: agw-geap-iap
+    project: my-project-id
+    service: iap.googleapis.com
+    terraform_labels:
+      goog-terraform-provisioned: 'true'
+    timeout: 2s
+    timeouts:
+
+counts:
+  google_agent_registry_service: 1
+  google_compute_network_attachment: 1
+  google_iam_project_access_policy: 1
+  google_iam_projects_policy_binding: 1
+  google_network_security_authz_policy: 1
+  google_network_services_agent_connectivity_template: 1
+  google_network_services_agent_gateway: 1
+  google_network_services_authz_extension: 1
+  modules: 1
+  resources: 8
+
+outputs:
+  access_policy_ids: __missing__
+  agent_connectivity_template_ids:
+    egress: projects/123456789012/locations/europe-west1/agentConnectivityTemplates/agw-geap
+  agent_gateway_ids: __missing__
+  agent_registry_service_names: __missing__
+  agent_registry_uris:
+    eu: //agentregistry.googleapis.com/projects/my-project-id/locations/eu
+    global: //agentregistry.googleapis.com/projects/my-project-id/locations/global
+    regional: //agentregistry.googleapis.com/projects/my-project-id/locations/europe-west1
+    us: //agentregistry.googleapis.com/projects/my-project-id/locations/us
+  gemini_enterprise_acl_config_id:
+  gemini_enterprise_antigravity_principals: []
+  gemini_enterprise_app_iam_principals: []
+  gemini_enterprise_app_names: {}
+  gemini_enterprise_assistant_names: {}
+  gemini_enterprise_cmek_config_id:
+  gemini_enterprise_data_connector_names: {}
+  gemini_enterprise_data_store_names: {}
+  gemini_enterprise_user_store_id:
+  gemini_enterprise_widget_config_names: {}
+  model_armor_template_names: {}
+  policy_binding_ids: __missing__

@@ -63,7 +63,10 @@ resource "google_compute_network_attachment" "agw_network_attachment" {
 # the IAP and Model Armor authorization policies, and the Agent
 # Registry IAM bindings authorizing agent egress.
 module "agent_gateway_egress" {
-  source         = "github.com/GoogleCloudPlatform/cloud-foundation-fabric//modules/geap-agent-gateway?ref=v61.0.0"
+  # Temporary pin for unregistered_hosts support (cloud-foundation-fabric#4532).
+  # Swap back to ?ref=v62.0.0 once released (tools/update_fabric_ref.py only
+  # matches ?ref=v* tags).
+  source         = "github.com/GoogleCloudPlatform/cloud-foundation-fabric//modules/geap-agent-gateway?ref=b005648f82b39c7f700cb66d942b0a0f661ac095"
   project_id     = var.project_id
   project_number = var.number
   region         = local.agent_gateway_region
