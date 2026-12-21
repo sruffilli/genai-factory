@@ -104,8 +104,9 @@ variable "agent_gateway_config" {
         timeout            = optional(string, "2s")
       }), {})
       # Settings of the agent connectivity template through which the
-      # gateway reaches the VPC. The defaults keep every flow inside
-      # the network, which is what a VPC-SC perimeter requires.
+      # gateway reaches the VPC, and of its PSC network attachment. The
+      # defaults keep every flow inside the network, which is what a
+      # VPC-SC perimeter requires.
       networking = optional(object({
         access_types = optional(list(string), ["PRIVATE"])
         dns_peering_config = optional(object({
@@ -113,7 +114,11 @@ variable "agent_gateway_config" {
           # Defaults to var.networking_config.vpc.
           target_network = optional(string)
         }))
-        vpc_egress = optional(string, "ALL_TRAFFIC")
+        # Additional project IDs or numbers allowed to connect to the
+        # ACCEPT_MANUAL PSC network attachment (var.project_id is
+        # always included).
+        producer_accept_lists = optional(list(string), [])
+        vpc_egress            = optional(string, "ALL_TRAFFIC")
       }), {})
       registry_locations = optional(list(string), ["regional"])
     }), {})
@@ -184,6 +189,16 @@ variable "agent_gateway_config" {
       || length(try(var.agent_gateway_config.egress.networking.dns_peering_config.domains, [])) > 0
     )
     error_message = "Specify at least one domain in 'networking.dns_peering_config.domains'."
+  }
+
+  validation {
+    condition = alltrue([
+      for p in coalesce(
+        var.agent_gateway_config.egress.networking.producer_accept_lists, []
+      ) :
+      p != null && can(regex("^[^\\s]+$", p))
+    ])
+    error_message = "Each 'networking.producer_accept_lists' element must be a non-empty project ID or number without whitespace."
   }
 
   validation {
