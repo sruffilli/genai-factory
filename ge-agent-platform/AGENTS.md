@@ -44,7 +44,7 @@ The `ge-agent-platform` factory provisions an enterprise-ready **Gemini Enterpri
   - [`1-apps/ge-license/`](./1-apps/ge-license/README.md) (`gemini-common.sh`, `gemini-license-sync.sh`, `gemini-helpers.sh`, `Dockerfile`, `entrypoint.sh`, `config.json.example`)
 - **Tests** ([`tests/ge_agent_platform/`](../tests/ge_agent_platform)):
   - `0_prereqs`: `simple`, `no_host_prj`
-  - `1_apps`: `simple`, `fast`, `gemini_enterprise`, `iam`, `model_armor`, `agent_gateway_region`
+  - `1_apps`: `simple`, `fast`, `consumer_projects`, `gemini_enterprise`, `gemini_enterprise_global`, `iam`, `model_armor`, `agent_gateway_region`, `producer_accept_lists`
 
 ## Testing & Inventory Regeneration
 
@@ -60,7 +60,7 @@ for t in simple no_host_prj; do
 done
 
 # Regenerate 1-apps inventories
-for t in simple fast gemini_enterprise iam model_armor agent_gateway_region; do
+for t in simple fast consumer_projects gemini_enterprise gemini_enterprise_global iam model_armor agent_gateway_region producer_accept_lists; do
   uv run tools/plan_summary.py ge-agent-platform/1-apps \
     tests/ge_agent_platform/1_apps/${t}.tfvars \
     > tests/ge_agent_platform/1_apps/${t}.yaml
@@ -127,6 +127,10 @@ uv run yamlfix tests/ge_agent_platform
 - **Location-Level CMEK & User Store Gotchas:**
   - When `gemini_enterprise_encryption_config` is enabled in `eu` with data connectors, Discovery Engine requires `kms_key` in Cloud KMS location `europe` plus `single_region_keys` covering all three EU connector regions (`europe-west1`, `europe-west4`, `europe-north1`), with `roles/cloudkms.cryptoKeyEncrypterDecrypter` granted to `service-<project_number>@gcp-sa-discoveryengine.iam.gserviceaccount.com`. When `set_default = true`, Discovery Engine stamps `kmsKeyName` on created data connectors on Read, so `google_discovery_engine_data_connector.default`/`.mcp` and `companion` inherit `kms_key` automatically to prevent `ForceNew` drift.
   - On `google_discovery_engine_user_store.default`, `enable_expired_license_auto_update` and `enable_license_auto_register` can only be set to `true` when `default_license_config` is non-null (enforced via variable validation).
+- **Agent Gateway PSC-I Attachment (`agw_network_attachment`):**
+  - Keep `connection_preference = "ACCEPT_MANUAL"` in [`1-apps/agent-gateway.tf`](./1-apps/agent-gateway.tf): `connection_preference` is immutable (ForceNew), and `ACCEPT_AUTOMATIC` rejects `producer_reject_lists`.
+  - `producer_accept_lists` is managed declaratively as `distinct(concat([var.project_id], coalesce(local._agw_networking.producer_accept_lists, [])))` without `lifecycle.ignore_changes` (existing deployments with out-of-band entries must copy them into `agent_gateway_config.egress.networking.producer_accept_lists` before applying).
+  - The gateway's managed tenant project (`*-tp`) is exposed under `agent_gateway_card[0].mtls_endpoint` only after `AgentGateway` creation (and `AgentGateway` depends on the attachment), so accepting it requires a second `terraform apply`. If `connectionEndpoints` remains empty after updating `producer_accept_lists`, run an imperative `UpdateAgentGateway` `PATCH` (`?updateMask=description`) rather than adding a `local-exec` provisioner (which would couple to runner auth and introduce `description` drift).
 - **Stage 0 APIs & Roles (`0-prereqs/data/projects/service-01.yaml`):**
   - Requires `discoveryengine.googleapis.com`, `agentregistry.googleapis.com`, `servicedirectory.googleapis.com`, `cloudasset.googleapis.com`, `modelarmor.googleapis.com`, and `iam.googleapis.com`, plus `roles/discoveryengine.admin`, `roles/iam.accessPolicyAdmin`, `roles/modelarmor.admin`, `roles/servicedirectory.editor`, and `roles/cloudasset.viewer` on the `service-01` RW service account.
 

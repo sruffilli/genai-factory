@@ -45,18 +45,21 @@ locals {
   )
 }
 
-# Network attachment for Agent Gateway PSC-I
+# Network attachment for Agent Gateway PSC-I. Keep ACCEPT_MANUAL because
+# connection_preference is immutable and ACCEPT_AUTOMATIC rejects
+# producer_reject_lists. var.project_id is always included; pass additional
+# producer project IDs (such as the gateway tenant project) via
+# agent_gateway_config.egress.networking.producer_accept_lists.
 resource "google_compute_network_attachment" "agw_network_attachment" {
   name                  = var.name
   project               = var.project_id
   region                = local.agent_gateway_region
   connection_preference = "ACCEPT_MANUAL"
   subnetworks           = [local.subnetwork]
-  producer_accept_lists = [var.project_id]
-
-  lifecycle {
-    ignore_changes = [producer_accept_lists]
-  }
+  producer_accept_lists = distinct(concat(
+    [var.project_id],
+    coalesce(local._agw_networking.producer_accept_lists, [])
+  ))
 }
 
 # Create the egress Agent Gateway, its agent connectivity template,
