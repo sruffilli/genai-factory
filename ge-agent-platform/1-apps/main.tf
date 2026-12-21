@@ -59,6 +59,7 @@ locals {
             permissions          = rv.permissions
             principals           = rv.principals
             registry             = false
+            unregistered_hosts   = null
           }
         )
       }

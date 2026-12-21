@@ -24,7 +24,7 @@ The `ge-agent-platform` factory provisions an enterprise-ready **Gemini Enterpri
     - Regional Model Armor templates (`google_model_armor_template.default`) patched with `modalities` and `dataResidencyCompliant` metadata.
     - Agent Gateways (`var.agent_gateways`) enforcing Model Armor policies on target agents and MCP servers.
   - **Unified Access Policies (IAM v3)** ([`1-apps/agent-gateway.tf`](./1-apps/agent-gateway.tf)):
-    - `google_iam_access_policy` and `google_iam_Organizations_policy_binding` / project policy bindings governing agent-to-agent and agent-to-MCP access via `principalSet://.../attribute.agent_registry_id/<agentregistry-id>`.
+    - `module.agent_gateway_egress` manages `google_iam_project_access_policy` and `google_iam_projects_policy_binding` resources from `var.access_policies` merged with `agent_registry_services[*].access_policy_rules`, including the `unregistered_hosts` target shortcut (lowercased, deduplicated, and parenthesizing paired `condition` values containing `||`).
 
 ## Key Files & Test Cases
 
@@ -44,7 +44,7 @@ The `ge-agent-platform` factory provisions an enterprise-ready **Gemini Enterpri
   - [`1-apps/ge-license/`](./1-apps/ge-license/README.md) (`gemini-common.sh`, `gemini-license-sync.sh`, `gemini-helpers.sh`, `Dockerfile`, `entrypoint.sh`, `config.json.example`)
 - **Tests** ([`tests/ge_agent_platform/`](../tests/ge_agent_platform)):
   - `0_prereqs`: `simple`, `no_host_prj`
-  - `1_apps`: `simple`, `fast`, `gemini_enterprise`, `iam`, `model_armor`, `agent_gateway_region`
+  - `1_apps`: `simple`, `fast`, `consumer_projects`, `gemini_enterprise`, `gemini_enterprise_global`, `iam`, `model_armor`, `agent_gateway_region`, `unregistered_hosts` (plus `test_agent_gateway_region.py` and `test_unregistered_hosts.py`)
 
 ## Testing & Inventory Regeneration
 
@@ -60,7 +60,7 @@ for t in simple no_host_prj; do
 done
 
 # Regenerate 1-apps inventories
-for t in simple fast gemini_enterprise iam model_armor agent_gateway_region; do
+for t in simple fast consumer_projects gemini_enterprise gemini_enterprise_global iam model_armor agent_gateway_region unregistered_hosts; do
   uv run tools/plan_summary.py ge-agent-platform/1-apps \
     tests/ge_agent_platform/1_apps/${t}.tfvars \
     > tests/ge_agent_platform/1_apps/${t}.yaml
@@ -129,6 +129,11 @@ uv run yamlfix tests/ge_agent_platform
   - On `google_discovery_engine_user_store.default`, `enable_expired_license_auto_update` and `enable_license_auto_register` can only be set to `true` when `default_license_config` is non-null (enforced via variable validation).
 - **Stage 0 APIs & Roles (`0-prereqs/data/projects/service-01.yaml`):**
   - Requires `discoveryengine.googleapis.com`, `agentregistry.googleapis.com`, `servicedirectory.googleapis.com`, `cloudasset.googleapis.com`, `modelarmor.googleapis.com`, and `iam.googleapis.com`, plus `roles/discoveryengine.admin`, `roles/iam.accessPolicyAdmin`, `roles/modelarmor.admin`, `roles/servicedirectory.editor`, and `roles/cloudasset.viewer` on the `service-01` RW service account.
+- **Unregistered Hosts Shortcut & Principal URIs (`var.access_policies`):**
+  - `module.agent_gateway_egress` in [`1-apps/agent-gateway.tf`](./1-apps/agent-gateway.tf) is temporarily pinned to CFF commit `b005648f82b39c7f700cb66d942b0a0f661ac095` (`cloud-foundation-fabric#4532`) for `unregistered_hosts` and `||` CEL parenthesization. Swap it back to `?ref=v62.0.0` once released (`tools/update_fabric_ref.py` only rewrites `?ref=v*` tags).
+  - Keep `unregistered_hosts = null` in `local._svc_access_policy_rules` ([`1-apps/main.tf`](./1-apps/main.tf)) so service-level rules remain object-type symmetric with `var.access_policies[*].rules[*]`.
+  - Keep `unregistered_hosts` validation aligned with CFF (`null` allowed; `[]`, `[""]`, and `[null]` rejected; mutually exclusive with `agent_id`, `endpoint_id`, `mcp_server_id`, and `registry = true`).
+  - Keep `roles/iam.accessPolicyAdmin` scoped to `ge-agent-platform`'s `iac-rw` (do not grant it to `agent-runtime`). Organization-scoped agent identities use `agents.global.org-ORGANIZATION_ID.system.id.goog`; standalone projects use `agents.global.proj-PROJECT_NUMBER.system.id.goog`.
 
 ### 7. Gemini Enterprise License Sync (`1-apps/ge-license`)
 
