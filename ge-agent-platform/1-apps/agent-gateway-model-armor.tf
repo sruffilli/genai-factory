@@ -29,7 +29,8 @@ locals {
     if try(app.assistant.model_armor.enable, false)
   ])
   modelarmor_gateway_directions = (
-    var.agent_gateway_config.egress.model_armor_config.enable
+    var.agent_gateway_config.enable
+    && var.agent_gateway_config.egress.model_armor_config.enable
     ? compact([
       var.agent_gateway_config.egress.model_armor_config.request_direction,
       var.agent_gateway_config.egress.model_armor_config.response_direction,

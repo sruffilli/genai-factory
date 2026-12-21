@@ -174,9 +174,13 @@ locals {
     })
   }
 
-  subnetwork = lookup(
-    local._subnet_self_links,
-    trimprefix(var.networking_config.subnet, "$subnets:"),
-    var.networking_config.subnet
+  subnetwork = (
+    var.networking_config == null
+    ? null
+    : lookup(
+      local._subnet_self_links,
+      trimprefix(var.networking_config.subnet, "$subnets:"),
+      var.networking_config.subnet
+    )
   )
 }

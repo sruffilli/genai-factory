@@ -160,24 +160,37 @@ locals {
       egress_gateway_resolved = (
         v.egress_agent_gateway == ""
         ? null
-        : coalesce(v.egress_agent_gateway, module.agent_gateway_egress.id)
+        : v.egress_agent_gateway != null
+        ? v.egress_agent_gateway
+        : var.agent_gateway_config.enable
+        ? module.agent_gateway_egress[0].id
+        : null
       )
       engine_id = coalesce(v.engine_id, k)
       gateway_patch_body = (
         v.egress_agent_gateway == ""
+        || (
+          v.egress_agent_gateway == null && !var.agent_gateway_config.enable
+        )
         ? null
         : jsonencode({
           agentGatewaySetting = {
             defaultEgressAgentGateway = {
-              name = coalesce(
-                v.egress_agent_gateway, module.agent_gateway_egress.id
+              name = (
+                v.egress_agent_gateway != null
+                ? v.egress_agent_gateway
+                : module.agent_gateway_egress[0].id
               )
             }
           }
         })
       )
-      has_egress_gateway = v.egress_agent_gateway != ""
-      kms_key_name       = try(v.engine.kms_key_name, null)
+      has_egress_gateway = (
+        v.egress_agent_gateway == ""
+        ? false
+        : v.egress_agent_gateway != null || var.agent_gateway_config.enable
+      )
+      kms_key_name = try(v.engine.kms_key_name, null)
     })
   }
   gemini_enterprise_apps_with_assistant = {

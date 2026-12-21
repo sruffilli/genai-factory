@@ -1,0 +1,75 @@
+---
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+values:
+  google_discovery_engine_search_engine.default["ge-app-search"]:
+    app_type: APP_TYPE_INTRANET
+    collection_id: default_collection
+    common_config: []
+    data_store_ids: []
+    deletion_policy: PREVENT
+    disable_analytics:
+    display_name: Enterprise Search
+    engine_id: ge-app-search
+    industry_vertical: GENERIC
+    kms_key_name:
+    location: eu
+    procurement_contact_emails:
+    project: test-gf-geap-0
+    search_engine_config:
+      - search_add_ons:
+          - SEARCH_ADD_ON_LLM
+        search_tier: SEARCH_TIER_ENTERPRISE
+    timeouts:
+  terraform_data.app_data_stores["ge-app-search"]:
+    input:
+    output:
+    triggers_replace:
+      collection_id: default_collection
+      connectors: '[]'
+      data_store_ids: '[]'
+      mcp_connectors: '[]'
+      native_stores: '[]'
+
+counts:
+  google_discovery_engine_search_engine: 1
+  modules: 0
+  resources: 2
+  terraform_data: 1
+
+outputs:
+  access_policy_ids: {}
+  agent_connectivity_template_ids:
+    egress:
+  agent_gateway_ids:
+    egress:
+  agent_registry_service_names: {}
+  agent_registry_uris:
+    eu: //agentregistry.googleapis.com/projects/test-gf-geap-0/locations/eu
+    global: //agentregistry.googleapis.com/projects/test-gf-geap-0/locations/global
+    regional: //agentregistry.googleapis.com/projects/test-gf-geap-0/locations/europe-west4
+    us: //agentregistry.googleapis.com/projects/test-gf-geap-0/locations/us
+  gemini_enterprise_acl_config_id:
+  gemini_enterprise_antigravity_principals: []
+  gemini_enterprise_app_iam_principals: []
+  gemini_enterprise_app_names: __missing__
+  gemini_enterprise_assistant_names: {}
+  gemini_enterprise_cmek_config_id:
+  gemini_enterprise_data_connector_names: {}
+  gemini_enterprise_data_store_names: {}
+  gemini_enterprise_user_store_id:
+  gemini_enterprise_widget_config_names: {}
+  model_armor_template_names: {}
+  policy_binding_ids: {}
