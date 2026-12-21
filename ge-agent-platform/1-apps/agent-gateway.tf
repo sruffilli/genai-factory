@@ -38,15 +38,20 @@ locals {
     }
   )
 
-  vpc = lookup(
-    var.vpc_self_links,
-    trimprefix(var.networking_config.vpc, "$networks:"),
-    var.networking_config.vpc
+  vpc = (
+    var.networking_config == null
+    ? null
+    : lookup(
+      var.vpc_self_links,
+      trimprefix(var.networking_config.vpc, "$networks:"),
+      var.networking_config.vpc
+    )
   )
 }
 
 # Network attachment for Agent Gateway PSC-I
 resource "google_compute_network_attachment" "agw_network_attachment" {
+  count                 = var.agent_gateway_config.enable ? 1 : 0
   name                  = var.name
   project               = var.project_id
   region                = local.agent_gateway_region
@@ -59,11 +64,17 @@ resource "google_compute_network_attachment" "agw_network_attachment" {
   }
 }
 
+moved {
+  from = google_compute_network_attachment.agw_network_attachment
+  to   = google_compute_network_attachment.agw_network_attachment[0]
+}
+
 # Create the egress Agent Gateway, its agent connectivity template,
 # the IAP and Model Armor authorization policies, and the Agent
 # Registry IAM bindings authorizing agent egress.
 module "agent_gateway_egress" {
   source         = "github.com/GoogleCloudPlatform/cloud-foundation-fabric//modules/geap-agent-gateway?ref=v61.0.0"
+  count          = var.agent_gateway_config.enable ? 1 : 0
   project_id     = var.project_id
   project_number = var.number
   region         = local.agent_gateway_region
@@ -87,7 +98,7 @@ module "agent_gateway_egress" {
   context = {
     networks = var.vpc_self_links
     psc_network_attachments = {
-      (var.name) = google_compute_network_attachment.agw_network_attachment.id
+      (var.name) = google_compute_network_attachment.agw_network_attachment[0].id
     }
   }
   iap_config = {
@@ -114,12 +125,19 @@ module "agent_gateway_egress" {
   access_policies = local.access_policies
 }
 
+moved {
+  from = module.agent_gateway_egress
+  to   = module.agent_gateway_egress[0]
+}
+
 # Grant each consumer runtime project's Vertex AI service agent read access to
 # Agent Gateways in this project so cross-project CreateReasoningEngine calls
 # can inspect and attach to the gateway.
 resource "google_project_iam_member" "agw_consumer_viewer" {
   for_each = toset(
-    coalesce(var.agent_gateway_config.consumer_project_numbers, [])
+    var.agent_gateway_config.enable
+    ? coalesce(var.agent_gateway_config.consumer_project_numbers, [])
+    : []
   )
   project = var.project_id
   role    = "roles/networkservices.viewer"

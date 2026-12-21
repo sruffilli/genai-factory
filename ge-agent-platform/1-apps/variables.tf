@@ -82,10 +82,15 @@ variable "access_policies" {
     ]))
     error_message = "Each access policy rule must specify at least one principal and one permission."
   }
+
+  validation {
+    condition     = var.agent_gateway_config.enable || length(var.access_policies) == 0
+    error_message = "Cannot set 'access_policies' when 'agent_gateway_config.enable' is false."
+  }
 }
 
 variable "agent_gateway_config" {
-  description = "Agent Gateway configuration including VPC connectivity, authorization extensions, and consumer projects."
+  description = "Agent Gateway configuration including whether to deploy the gateway, VPC connectivity, authorization extensions, and consumer projects."
   type = object({
     consumer_project_numbers = optional(list(string), [])
     egress = optional(object({
@@ -117,9 +122,28 @@ variable "agent_gateway_config" {
       }), {})
       registry_locations = optional(list(string), ["regional"])
     }), {})
+    enable = optional(bool, true)
   })
   nullable = false
   default  = {}
+
+  validation {
+    condition = (
+      var.agent_gateway_config.enable
+      || length(coalesce(
+        var.agent_gateway_config.consumer_project_numbers, []
+      )) == 0
+    )
+    error_message = "Cannot set 'consumer_project_numbers' when 'agent_gateway_config.enable' is false."
+  }
+
+  validation {
+    condition = (
+      var.agent_gateway_config.enable
+      || !var.agent_gateway_config.egress.model_armor_config.enable
+    )
+    error_message = "Cannot enable 'egress.model_armor_config' when 'agent_gateway_config.enable' is false."
+  }
 
   validation {
     condition = alltrue([
@@ -188,7 +212,9 @@ variable "agent_gateway_config" {
 
   validation {
     condition = (
-      !var.agent_gateway_config.egress.model_armor_config.enable || alltrue([
+      !var.agent_gateway_config.enable
+      || !var.agent_gateway_config.egress.model_armor_config.enable
+      || alltrue([
         contains(
           keys(var.model_armor_templates),
           var.agent_gateway_config.egress.model_armor_config.request_direction
@@ -204,7 +230,7 @@ variable "agent_gateway_config" {
 }
 
 variable "agent_gateway_region" {
-  description = "Optional GCP region overriding var.region for the Agent Gateway, its network attachment, its regional Model Armor templates, the default regional Agent Registry URI, and agent_registry_services default location. The subnet in networking_config.subnet must reside in this region."
+  description = "Optional GCP region overriding var.region for the Agent Gateway, its network attachment, its regional Model Armor templates, the default regional Agent Registry URI, and agent_registry_services default location. The subnet in networking_config.subnet must reside in this region. Only validated against supported gateway regions when agent_gateway_config.enable is true."
   type        = string
   default     = null
 
@@ -212,7 +238,8 @@ variable "agent_gateway_region" {
     condition = (
       (var.agent_gateway_region == null || var.agent_gateway_region != "")
       && (
-        !contains(["eu", "global", "us"], var.location)
+        !var.agent_gateway_config.enable
+        || !contains(["eu", "global", "us"], var.location)
         || contains(
           lookup({
             eu     = ["europe-west1"]
@@ -280,6 +307,13 @@ variable "agent_registry_services" {
       ]
     ]))
     error_message = "Each service access_policy_rules entry must specify at least one principal and one permission."
+  }
+  validation {
+    condition = var.agent_gateway_config.enable || alltrue([
+      for v in var.agent_registry_services :
+      length(v.access_policy_rules) == 0
+    ])
+    error_message = "Cannot set service 'access_policy_rules' when 'agent_gateway_config.enable' is false."
   }
   validation {
     condition = alltrue([
@@ -396,7 +430,8 @@ variable "gemini_enterprise_apps" {
     }))
     collection_id  = optional(string, "default_collection")
     data_store_ids = optional(list(string))
-    # Null binds the stage's Egress Agent Gateway; "" opts out; set a gateway
+    # Null binds the stage's Egress Agent Gateway when
+    # agent_gateway_config.enable is true; "" opts out; set a gateway
     # resource id to bind a custom gateway.
     egress_agent_gateway = optional(string)
     # Data stores are attached after creation via terraform_data.app_data_stores.
@@ -631,7 +666,7 @@ variable "gemini_enterprise_apps" {
   # Directions bound to the Agent Gateway are created in the gateway region,
   # so an assistant (which uses multi-regional templates) cannot share them.
   validation {
-    condition = !var.agent_gateway_config.egress.model_armor_config.enable || alltrue(flatten([
+    condition = !var.agent_gateway_config.enable || !var.agent_gateway_config.egress.model_armor_config.enable || alltrue(flatten([
       for a in var.gemini_enterprise_apps : [
         for d in compact([
           a.assistant.model_armor.user_prompt_direction,
@@ -1206,12 +1241,18 @@ variable "name" {
 }
 
 variable "networking_config" {
-  description = "The networking configuration. For vpc and subnet, pass full resource IDs or FAST keys such as 'main' (or '$networks:main') and 'main/europe-west1/default' (or '$subnets:main/europe-west1/default') from var.vpc_self_links and var.subnet_self_links."
+  description = "The networking configuration. Required when agent_gateway_config.enable is true; omit or set to null when deploying without the Agent Gateway. For vpc and subnet, pass full resource IDs or FAST keys such as 'main' (or '$networks:main') and 'main/europe-west1/default' (or '$subnets:main/europe-west1/default') from var.vpc_self_links and var.subnet_self_links."
   type = object({
     subnet = string
     vpc    = string
   })
-  nullable = false
+  nullable = true
+  default  = null
+
+  validation {
+    condition     = !var.agent_gateway_config.enable || var.networking_config != null
+    error_message = "The networking_config must be set when agent_gateway_config.enable is true."
+  }
 }
 
 variable "number" {

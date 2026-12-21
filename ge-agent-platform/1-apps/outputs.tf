@@ -13,21 +13,21 @@
 # limitations under the License.
 
 output "access_policy_ids" {
-  description = "The IAM v3 Access Policy resource names, keyed by policy id."
-  value       = module.agent_gateway_egress.access_policy_ids
+  description = "The IAM v3 Access Policy resource names, keyed by policy id. Empty when agent_gateway_config.enable is false."
+  value       = try(module.agent_gateway_egress[0].access_policy_ids, {})
 }
 
 output "agent_connectivity_template_ids" {
-  description = "The ids of the agent connectivity templates through which the gateways reach the VPC."
+  description = "The ids of the agent connectivity templates through which the gateways reach the VPC. The egress entry is null when agent_gateway_config.enable is false."
   value = {
-    egress = module.agent_gateway_egress.connectivity_template_id
+    egress = try(module.agent_gateway_egress[0].connectivity_template_id, null)
   }
 }
 
 output "agent_gateway_ids" {
-  description = "The Agent Gateway ids. Pass them to the agent-runtime factory to govern the traffic of an agent."
+  description = "The Agent Gateway ids. Pass them to the agent-runtime factory to govern the traffic of an agent. The egress entry is null when agent_gateway_config.enable is false."
   value = {
-    egress = module.agent_gateway_egress.id
+    egress = try(module.agent_gateway_egress[0].id, null)
   }
 }
 
@@ -131,6 +131,6 @@ output "model_armor_template_names" {
 }
 
 output "policy_binding_ids" {
-  description = "The IAM v3 Policy Binding resource names, keyed by policy id."
-  value       = module.agent_gateway_egress.policy_binding_ids
+  description = "The IAM v3 Policy Binding resource names, keyed by policy id. Empty when agent_gateway_config.enable is false."
+  value       = try(module.agent_gateway_egress[0].policy_binding_ids, {})
 }

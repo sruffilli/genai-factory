@@ -88,6 +88,10 @@ agent_registry_services = {
 }
 ```
 
+### Search-Only Deployments (Without Agent Gateway)
+
+For search-only Gemini Enterprise apps that do not need egress governance, set `agent_gateway_config = { enable = false }` and omit `networking_config` (or set it to `null`). This skips the Egress Agent Gateway, PSC network attachment, connectivity template, IAP/Model Armor gateway extensions, gateway Model Armor templates, consumer project viewer IAM, and default per-app gateway patches, and skips `agent_gateway_region` validation so `var.region` can be any region. Keep `access_policies`, `agent_registry_services[*].access_policy_rules`, `agent_gateway_config.consumer_project_numbers`, and `agent_gateway_config.egress.model_armor_config.enable` unset or `false`.
+
 ### Cross-Project Agent Runtime Consumers
 
 When an [`agent-runtime`](../agent-runtime/SKILL.md) deployment runs in a different project from this stage, list its numeric project number in `agent_gateway_config.consumer_project_numbers` so `1-apps` grants `roles/networkservices.viewer` to `service-<runtime_project_number>@gcp-sa-aiplatform.iam.gserviceaccount.com` on `var.project_id` (required by `CreateReasoningEngine` to read the gateway, and permitted by `iac-rw`'s delegated IAM condition in `0-prereqs/data/projects/service-01.yaml`):

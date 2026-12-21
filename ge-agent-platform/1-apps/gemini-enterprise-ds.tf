@@ -143,12 +143,18 @@ locals {
             createBapConnection = true
             actionParams = merge(
               {
-                auth_type                = try(coalesce(s.oauth_config, var.oauth_config), null) != null ? "OAUTH" : "NO_AUTH"
-                instance_uri             = s.url
-                mcp_server_source        = "BYO_MCP"
-                use_agent_gateway_egress = try(local.gemini_enterprise_apps[app_id].has_egress_gateway, true)
+                auth_type         = try(coalesce(s.oauth_config, var.oauth_config), null) != null ? "OAUTH" : "NO_AUTH"
+                instance_uri      = s.url
+                mcp_server_source = "BYO_MCP"
+                use_agent_gateway_egress = try(
+                  local.gemini_enterprise_apps[app_id].has_egress_gateway,
+                  var.agent_gateway_config.enable
+                )
               },
-              !try(local.gemini_enterprise_apps[app_id].has_egress_gateway, true) ? {} : {
+              !try(
+                local.gemini_enterprise_apps[app_id].has_egress_gateway,
+                var.agent_gateway_config.enable
+                ) ? {} : {
                 agent_gateway_engine = "projects/${var.number}/locations/${var.location}/collections/${try(local.gemini_enterprise_apps[app_id].collection_id, "default_collection")}/engines/${try(local.gemini_enterprise_apps[app_id].engine_id, app_id)}"
               },
               try(coalesce(s.oauth_config, var.oauth_config), null) == null ? {} : {
