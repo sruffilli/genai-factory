@@ -8,8 +8,8 @@ The `ge-agent-platform` factory provisions an enterprise-ready **Gemini Enterpri
 
 - **`0-prereqs`** ([`0-prereqs/README.md`](./0-prereqs/README.md)):
   - Service project (`0-prereqs/data/projects/service-01.yaml`) and optional Shared VPC host project (`0-prereqs/data/projects/host.yaml`).
-  - VPC, subnet, Private Service Connect (PSC), Private Google Access, Cloud DNS response policies, and regional PSC endpoints (`0-prereqs/networking.tf`).
-  - Stage 1 RW/RO automation service accounts, application service accounts, and Discovery Engine / Vertex AI / IAM v3 / Secret Manager permissions.
+  - Shared VPC, subnet, proxy-only subnet, and Cloud DNS response policies for Private Google Access (`0-prereqs/networking.tf`).
+  - Stage 1 automation service account (`iac-rw`), project-level custom roles, organization policies, and IAM grants for `iac-rw` and Google-managed service agents (Discovery Engine, Agent Gateway, Service Extensions, Vertex AI).
 - **`1-apps`** ([`1-apps/README.md`](./1-apps/README.md)):
   - **Location-Level Singletons** ([`1-apps/gemini-enterprise.tf`](./1-apps/gemini-enterprise.tf)): `google_discovery_engine_acl_config.default`, `google_discovery_engine_cmek_config.default`, and `google_discovery_engine_user_store.default` (`default_user_store`), ordered before stores, engines, and connectors.
   - **Gemini Enterprise App, Assistant, Widget & IAM** ([`1-apps/gemini-enterprise-apps.tf`](./1-apps/gemini-enterprise-apps.tf)): `google_discovery_engine_search_engine` (`APP_TYPE_INTRANET`), opt-in `google_discovery_engine_assistant` (`default_assistant`, `ABANDON`), `google_discovery_engine_widget_config`, conditional `NO_CONTENT` companion store (`google_discovery_engine_data_store.companion`, created only when an app has exactly 1 attached store), per-app Egress Agent Gateway binding (`egress_agent_gateway = ""` opts out), and Fabric-style app IAM (`iam`, `iam_by_principals`, `iam_bindings`, `iam_bindings_additive`) + project-level `agentspaceRestrictedUser` and Antigravity grants.
@@ -17,14 +17,14 @@ The `ge-agent-platform` factory provisions an enterprise-ready **Gemini Enterpri
     - Native GCP data stores (`google_discovery_engine_data_store.default`) and optional custom JSON schemas (`google_discovery_engine_schema.default`).
     - 3rd-party SaaS data connectors (`google_discovery_engine_data_connector.default`, e.g., Jira, Confluence, SharePoint, Outlook, OneDrive, Teams, ServiceNow).
     - Custom MCP data connectors (`google_discovery_engine_data_connector.mcp`) derived from `var.agent_registry_services` (`type = "mcp_server"` with `agent_gateway_app_ids`), patched with OAuth 2.0 and Egress Agent Gateway config via `terraform_data.mcp_agent_gateway_patch`.
-  - **Agent Registry & Custom MCP Servers** ([`1-apps/agent-registry.tf`](./1-apps/agent-registry.tf)):
-    - Service Directory namespace, endpoints, and services backing custom MCP servers (`var.custom_mcp_servers`), patched with `agentregistry.googleapis.com/actionConfig` via `local-exec`.
-    - Discovery of `agentregistry-0000...` principal IDs for agents (`var.agents`) and MCP servers (`var.mcp_servers`) via Cloud Asset Inventory (`data.google_cloud_asset_search_all_resources`).
-  - **Model Armor & Agent Gateways** ([`1-apps/agent-gateway-model-armor.tf`](./1-apps/agent-gateway-model-armor.tf)):
-    - Regional Model Armor templates (`google_model_armor_template.default`) patched with `modalities` and `dataResidencyCompliant` metadata.
-    - Agent Gateways (`var.agent_gateways`) enforcing Model Armor policies on target agents and MCP servers.
-  - **Unified Access Policies (IAM v3)** ([`1-apps/agent-gateway.tf`](./1-apps/agent-gateway.tf)):
-    - `google_iam_access_policy` and `google_iam_Organizations_policy_binding` / project policy bindings governing agent-to-agent and agent-to-MCP access via `principalSet://.../attribute.agent_registry_id/<agentregistry-id>`.
+  - **Agent Registry Services** ([`1-apps/agent-registry.tf`](./1-apps/agent-registry.tf)):
+    - Registers custom HTTP/gRPC endpoints, A2A agents, and MCP servers via `google_agent_registry_service.agent_registry_services` (`var.agent_registry_services`). Generated `agentregistry-0000...` IDs are read from `registry_resource` in `1-apps/main.tf`.
+  - **Model Armor** ([`1-apps/agent-gateway-model-armor.tf`](./1-apps/agent-gateway-model-armor.tf)):
+    - Directional Model Armor templates (`google_model_armor_template.default`) with `modalities` and `data_residency_compliant = true` set natively in `template_metadata` (multi-regional in `coalesce(var.model_armor_location, var.location)` for assistants; regional in `coalesce(var.agent_gateway_region, var.region)` for the gateway), created only when referenced.
+    - Optional project-level floor setting (`google_model_armor_floorsetting.floorsetting`, `var.model_armor_floor_setting`).
+  - **Agent Gateway & Unified Access Policies (IAM v3)** ([`1-apps/agent-gateway.tf`](./1-apps/agent-gateway.tf)):
+    - PSC-I network attachment (`google_compute_network_attachment.agw_network_attachment`), Egress Agent Gateway (`module.agent_gateway_egress` using `modules/geap-agent-gateway`, configured via `var.agent_gateway_config`), and cross-project consumer viewer grants (`google_project_iam_member.agw_consumer_viewer`).
+    - Project-level IAM v3 access policies (`google_iam_project_access_policy`) and bindings (`google_iam_projects_policy_binding`) managed by `module.agent_gateway_egress` from `var.access_policies` and `var.agent_registry_services[*].access_policy_rules`, authorizing `iap.googleapis.com/resources.egressViaIAP`.
 
 ## Key Files & Test Cases
 
@@ -43,8 +43,8 @@ The `ge-agent-platform` factory provisions an enterprise-ready **Gemini Enterpri
   - [`1-apps/outputs.tf`](./1-apps/outputs.tf)
   - [`1-apps/ge-license/`](./1-apps/ge-license/README.md) (`gemini-common.sh`, `gemini-license-sync.sh`, `gemini-helpers.sh`, `Dockerfile`, `entrypoint.sh`, `config.json.example`)
 - **Tests** ([`tests/ge_agent_platform/`](../tests/ge_agent_platform)):
-  - `0_prereqs`: `simple`, `no_host_prj`
-  - `1_apps`: `simple`, `fast`, `gemini_enterprise`, `iam`, `model_armor`, `agent_gateway_region`
+  - `0_prereqs`: `simple`, `no_host_prj` (plus `test_tfvars_template.py`)
+  - `1_apps`: `simple`, `fast`, `gemini_enterprise`, `gemini_enterprise_global`, `iam`, `model_armor`, `agent_gateway_region`, `consumer_projects` (plus `test_agent_gateway_region.py`)
 
 ## Testing & Inventory Regeneration
 
@@ -60,7 +60,7 @@ for t in simple no_host_prj; do
 done
 
 # Regenerate 1-apps inventories
-for t in simple fast gemini_enterprise iam model_armor agent_gateway_region; do
+for t in simple fast gemini_enterprise gemini_enterprise_global iam model_armor agent_gateway_region consumer_projects; do
   uv run tools/plan_summary.py ge-agent-platform/1-apps \
     tests/ge_agent_platform/1_apps/${t}.tfvars \
     > tests/ge_agent_platform/1_apps/${t}.yaml
@@ -89,18 +89,19 @@ uv run yamlfix tests/ge_agent_platform
   - Instead, `terraform_data.app_data_stores` manages engine `dataStoreIds` via a REST `PATCH` (`?updateMask=dataStoreIds`) on create/update and detaches all data stores (`{"dataStoreIds": []}`) via a `when = destroy` provisioner before any underlying data store or connector is deleted.
 - **Discovery Engine Single-Data-Store Constraint (`0` or `>= 2`):**
   - The Discovery Engine `UpdateEngine` API rejects `PATCH` requests that set `dataStoreIds` to a list of length `1` (`Error 400: Number of DataStores must be 0 or >= 2`), even though `CreateEngine` accepts a single store.
-  - When an app resolves to exactly `1` attached data store, [`1-apps/gemini-enterprise-ds.tf`](./1-apps/gemini-enterprise-ds.tf) automatically provisions a lightweight companion `NO_CONTENT` data store (`google_discovery_engine_data_store.companion`, ID `<app_id>-companion`) and appends it to the engine's `dataStoreIds` payload so the list has length `2`.
+  - When an app resolves to exactly `1` attached data store, [`1-apps/gemini-enterprise-apps.tf`](./1-apps/gemini-enterprise-apps.tf) automatically provisions a lightweight companion `NO_CONTENT` data store (`google_discovery_engine_data_store.companion`, ID `<app_id>-companion`) and appends it to the engine's `dataStoreIds` payload so the list has length `2`.
 
 ### 3. Location-Level Identity Provider (`google_discovery_engine_acl_config.default`)
 
 - Creating any data connector with `acl_enabled = true` in a fresh GCP project fails with `Error 400: IdP must be selected before creating an ACLed Data Connector` unless the location-level `aclConfig` has been configured first.
 - Configure `var.gemini_enterprise_iam.idp_type` (`"GSUITE"` for Google Workspace/Cloud Identity or `"THIRD_PARTY"` with `workforce_pool_name` for Workforce Identity Federation) so `google_discovery_engine_acl_config.default` is provisioned before `google_discovery_engine_data_connector.default` (enforced via `depends_on`).
+- `google_discovery_engine_acl_config` is a singleton per project and location: `terraform destroy` removes it from state only and leaves the selected identity provider configured on the project.
 
 ### 4. Third-Party SaaS Data Connectors (`google_discovery_engine_data_connector.default`)
 
 - **OAuth UI Bootstrap & Import Workflow:**
   - Connectors that require interactive OAuth consent in the Cloud Console (such as Jira, Confluence, or SharePoint/M365 delegated flows) are bootstrapped in the UI and imported into Terraform state via:
-    `terraform import 'google_discovery_engine_data_connector.default["<key>"]' projects/<project_id>/locations/<location>/collections/<collection_id>`
+    `terraform import 'google_discovery_engine_data_connector.default["<key>"]' projects/<project_id>/locations/<location>/collections/<collection_id>/dataConnector`
 - **Zero-Diff Idempotency Rules after Import:**
   1. **`lifecycle { ignore_changes = [collection_display_name] }`:** Although `collection_display_name` is required in HCL, the Discovery Engine `GetDataConnector` API does not return it on read, leaving it `null` in state after `terraform import` (`ForceNew`). Ignoring changes prevents replacement after import.
   2. **`params = {}` Default in Variable Type:** For `entities` items in `var.gemini_enterprise_data_connectors`, default `params` to `optional(map(any), {})` (and `json_params = optional(string)`). The Google provider enforces `ExactlyOneOf: [entities.0.params, entities.0.json_params]`; if both are `null`, `terraform plan` fails validation.
@@ -118,9 +119,9 @@ uv run yamlfix tests/ge_agent_platform
 
 ### 6. Custom MCP Servers, Agent Registry & Model Armor
 
-- **Custom MCP Server Tool Schemas (`var.custom_mcp_servers`):**
-  - `tool_schema` accepts either a path to a `.json` file under `1-apps/data/` or an inline JSON string.
-  - [`1-apps/agent-registry.tf`](./1-apps/agent-registry.tf) attaches the MCP `actionConfig` metadata to the Service Directory service via a `local-exec` `PATCH` using `agentregistry.googleapis.com/actionConfig`.
+- **Agent Registry Service Specs (`var.agent_registry_services`):**
+  - `content` accepts either a path to a JSON file or an inline JSON string (an A2A Agent Card for `type = "agent"`, or a tool spec for `type = "mcp_server"`).
+  - [`1-apps/agent-registry.tf`](./1-apps/agent-registry.tf) registers services directly via `google_agent_registry_service.agent_registry_services` (`deletion_policy` is `"PREVENT"` when `enable_deletion_protection = true` and `"ABANDON"` otherwise).
 - **Model Armor Regional Modalities (`var.model_armor_templates`):**
   - [`1-apps/agent-gateway-model-armor.tf`](./1-apps/agent-gateway-model-armor.tf) sets `modalities` and `data_residency_compliant = true` natively in `google_model_armor_template.default.template_metadata` (provider `>= 8.12.0`).
   - Regional Model Armor endpoints (e.g., `europe-west1`) only support `MODALITY_TEXT` (`["MODALITY_TEXT"]`). Passing `MODALITY_IMAGE` or `MODALITY_AUDIO` in unsupported regions causes `400 INVALID_ARGUMENT`.
@@ -128,7 +129,7 @@ uv run yamlfix tests/ge_agent_platform
   - When `gemini_enterprise_encryption_config` is enabled in `eu` with data connectors, Discovery Engine requires `kms_key` in Cloud KMS location `europe` plus `single_region_keys` covering all three EU connector regions (`europe-west1`, `europe-west4`, `europe-north1`), with `roles/cloudkms.cryptoKeyEncrypterDecrypter` granted to `service-<project_number>@gcp-sa-discoveryengine.iam.gserviceaccount.com`. When `set_default = true`, Discovery Engine stamps `kmsKeyName` on created data connectors on Read, so `google_discovery_engine_data_connector.default`/`.mcp` and `companion` inherit `kms_key` automatically to prevent `ForceNew` drift.
   - On `google_discovery_engine_user_store.default`, `enable_expired_license_auto_update` and `enable_license_auto_register` can only be set to `true` when `default_license_config` is non-null (enforced via variable validation).
 - **Stage 0 APIs & Roles (`0-prereqs/data/projects/service-01.yaml`):**
-  - Requires `discoveryengine.googleapis.com`, `agentregistry.googleapis.com`, `servicedirectory.googleapis.com`, `cloudasset.googleapis.com`, `modelarmor.googleapis.com`, and `iam.googleapis.com`, plus `roles/discoveryengine.admin`, `roles/iam.accessPolicyAdmin`, `roles/modelarmor.admin`, `roles/servicedirectory.editor`, and `roles/cloudasset.viewer` on the `service-01` RW service account.
+  - Enables the APIs listed in `service-01.yaml` (including `discoveryengine.googleapis.com`, `agentregistry.googleapis.com`, `aiplatform.googleapis.com`, `iap.googleapis.com`, `modelarmor.googleapis.com`, `networksecurity.googleapis.com`, `networkservices.googleapis.com`, `secretmanager.googleapis.com`, `iam.googleapis.com`, and `orgpolicy.googleapis.com`), and grants `iac-rw` the corresponding roles (including `roles/discoveryengine.admin`, `roles/agentregistry.admin`, `roles/iam.accessPolicyAdmin`, `roles/iap.admin`, `roles/modelarmor.admin`, and `roles/modelarmor.floorSettingsAdmin`).
 
 ### 7. Gemini Enterprise License Sync (`1-apps/ge-license`)
 

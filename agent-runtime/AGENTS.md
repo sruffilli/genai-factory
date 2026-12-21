@@ -13,7 +13,7 @@ The `agent-runtime` factory deploys **Vertex AI Agent Engine** runtimes (ADK and
 - **`1-apps`** ([`1-apps/README.md`](./1-apps/README.md)):
   - **PSC-I Network Attachment (`google_compute_network_attachment`)** ([`1-apps/main.tf`](./1-apps/main.tf)): Created in `var.project_id` (`name = var.name`, `ACCEPT_MANUAL`, `ignore_changes = [producer_accept_lists]`) targeting `var.networking_config.subnet` (resolved through `var.subnet_self_links`) when `var.agent_gateway_ids` and `var.network_attachment_id` are both unset. Pass `var.network_attachment_id` to reuse an externally managed attachment.
   - **Reasoning Engine (`google_vertex_ai_reasoning_engine`)** ([`1-apps/main.tf`](./1-apps/main.tf)): Deploys ADK (`1-apps/apps/adk`) or A2A (`1-apps/apps/adk-a2a`) agents using inline source archives (`inline_source[0].source_archive`) and PSC-I private egress (`psc_interface_config`).
-  - **Session & Task Storage**: Native Firestore database (`var.name`, default `agent-0`) used by the ADK and A2A agents to persist conversation sessions, artifacts, memories, and tasks with per-caller document scoping.
+  - **Session & Task Storage**: Native Firestore database (`var.name`, default `agent-0`) used by the ADK and A2A agents to persist conversation sessions, artifacts, memories, and tasks with per-caller document scoping. `module.firestore` sets `deletion_policy` to `ABANDON` when `var.enable_deletion_protection` is `true` (default) and `DELETE` when `false`.
   - **Agent Identity**: The agent runs with `identity_type = "AGENT_IDENTITY"`. `module.agent` grants `roles/datastore.user` to the identity through `service_account_config.roles`, and the `agent_identity` output returns `module.agent.identity`. Runtime-bound tokens are off by default (`agent_runtime_config.enable_runtime_bound_token`, env `GOOGLE_API_ENABLE_RUNTIME_BOUND_TOKEN`) because the multi-regional Vertex AI endpoints (`model_location` `eu` / `us`, env `MODEL_LOCATION`) don't support mTLS yet; turn them on together with `model_location = "global"`.
   - **Agent Gateways**: Optional integration with `ge-agent-platform` Agent Gateways (`var.agent_gateway_ids`).
 
@@ -30,7 +30,7 @@ The `agent-runtime` factory deploys **Vertex AI Agent Engine** runtimes (ADK and
 - **Tests** ([`tests/agent_runtime/`](../tests/agent_runtime)):
   - `0_prereqs`: `simple`, `no_host_prj`
   - `1_apps`: `simple`, `fast`, `a2a`, `agent_gateways`, `existing_network_attachment`
-  - Unit tests: [`tests/agent_runtime/test_firestore_idor.py`](../tests/agent_runtime/test_firestore_idor.py)
+  - Unit tests: [`tests/agent_runtime/test_firestore_idor.py`](../tests/agent_runtime/test_firestore_idor.py), [`tests/agent_runtime/1_apps/test_firestore_deletion_policy.py`](../tests/agent_runtime/1_apps/test_firestore_deletion_policy.py)
 
 ## Testing & Inventory Regeneration
 
