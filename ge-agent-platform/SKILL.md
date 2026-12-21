@@ -51,12 +51,14 @@ gemini_enterprise_apps = {
 }
 ```
 
-Import the auto-created `default_assistant` before managing it:
+Deploy new apps with `assistant` configured in two applies so the search engine creates `default_assistant` before Terraform imports it declaratively (no `-target` or manual CLI `terraform import`):
 
 ```shell
-terraform import 'google_discovery_engine_assistant.default["<APP_ID>"]' \
-  "projects/<PROJECT_ID>/locations/<LOCATION>/collections/default_collection/engines/<APP_ID>/assistants/default_assistant"
+terraform apply -var="adopt_assistants=false"
+terraform apply -var="import_assistants=true"
 ```
+
+Both `adopt_assistants` (default `true`) and `import_assistants` (default `false`) stay backwards-compatible for subsequent runs (`terraform apply`) and offline plans. You can also keep `import_assistants = true` in `terraform.tfvars` once engines exist because already-imported resources are no-ops and `adopt_assistants = false` disables both the assistant resources and the `import` blocks. For a pre-existing Console-created app (no `engine` block), run a single `terraform apply -var="import_assistants=true"`. When adding a new app with `assistant` to a state that already manages other assistants, `adopt_assistants = false` temporarily drops existing assistants from state (displaying `will be destroyed` in the plan without deleting them in GCP because `deletion_policy = "ABANDON"`), and pass 2 re-imports them.
 
 ### Register Custom MCP Server (OAuth 2.0) & Stage-Level IAM v3 UAP
 
@@ -105,3 +107,4 @@ agent_gateway_config = {
 | `cannot update agent connectivity template that is referenced by an agent gateway` | Network Connectivity API blocks in-place updates to referenced connectivity templates | Set `agent_gateway_config.egress.networking` up front, or taint/detach the Agent Gateway before changing it. |
 | Extra `<app_id>-companion` data store appears in state | Discovery Engine `UpdateEngine` rejects linking exactly `1` data store (`0` or `>= 2` required) | Keep `<app_id>-companion` ([`1-apps/gemini-enterprise-apps.tf`](./1-apps/gemini-enterprise-apps.tf) creates it automatically only when an app resolves to `1` store and detaches/destroys it on `1 -> 0` or `1 -> 2+` transitions). |
 | Custom MCP OAuth 2.0 fails or Secret Manager lookup fails | Missing `/versions/<VERSION>` suffix on secret IDs or missing redirect URI | Append `/versions/1` (or `latest`) to `client_id`/`client_secret` and allow `https://vertexaisearch.cloud.google.com/oauth-redirect` on the OAuth client. |
+| `409 AlreadyExists` on `google_discovery_engine_assistant.default` or `import` fails because engine does not exist | Discovery Engine auto-creates `default_assistant` alongside a new `APP_TYPE_INTRANET` engine | Run `terraform apply -var="adopt_assistants=false"` first to create engines, then `terraform apply -var="import_assistants=true"` to import and configure their assistants. |
