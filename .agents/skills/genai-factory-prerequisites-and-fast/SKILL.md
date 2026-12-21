@@ -22,7 +22,7 @@ Every `genai-factory` blueprint splits infrastructure into `0-prereqs` (projects
 | :--- | :--- | :--- |
 | **Mode A: `0-prereqs` (Default)** | New service project + new Shared VPC host project | `0-prereqs` writes `1-apps/providers.tf` & `1-apps/terraform.auto.tfvars` |
 | **Mode B: `0-prereqs` + BYO-VPC** | New service project attached to an existing Shared VPC | `0-prereqs` with `networking_config.create = false` |
-| **Mode C: Fabric FAST** | Projects/VPC managed by FAST `2-project-factory` | Copy `0-prereqs/data/projects/*.yaml` into FAST; drop FAST `*.auto.tfvars.json` into `1-apps/` |
+| **Mode C: Fabric FAST** | Projects/VPC managed by FAST `2-project-factory` | Adapt `0-prereqs/data/projects/*.yaml` into your FAST dataset (do not copy verbatim); link or copy FAST networking `*.auto.tfvars.json` outputs (matching the pinned Fabric tag) into `1-apps/` |
 | **Mode D: Custom / Manual** | Pre-existing projects and SAs outside `0-prereqs` | Manually create `1-apps/providers.tf` & `1-apps/terraform.tfvars` from `0-prereqs/templates/*.tpl` |
 
 ## Core Patterns
@@ -30,10 +30,12 @@ Every `genai-factory` blueprint splits infrastructure into `0-prereqs` (projects
 ### Mode A: Standard `0-prereqs` (`0-prereqs/terraform.tfvars`)
 
 ```hcl
-billing_account = "012345-6789AB-CDEF01"
-parent          = "folders/1234567890" # or "organizations/1234567890"
-prefix          = "myorg"              # <= 9 lowercase chars/digits
-region          = "europe-west1"
+prefix = "myorg" # <= 9 lowercase chars/digits
+project_config = {
+  billing_account_id = "012345-6789AB-CDEF01"
+  parent             = "folders/1234567890" # or "organizations/1234567890"
+}
+region = "europe-west1"
 ```
 
 ### Mode B: Bring Your Own Shared VPC (`0-prereqs/terraform.tfvars`)
@@ -42,9 +44,9 @@ Requires `roles/compute.xpnAdmin` on the host project (or organizational folder)
 
 ```hcl
 networking_config = {
-  create       = false
-  host_project = "my-existing-host-project-id"
-  vpc_name     = "my-existing-shared-vpc"
+  create          = false
+  host_project_id = "my-existing-host-project-id"
+  vpc_name        = "my-existing-shared-vpc"
   subnet = {
     name = "my-existing-subnet-name"
   }
@@ -56,7 +58,7 @@ networking_config = {
 
 ### Mode C: Fabric FAST Integration (`1-apps/terraform.tfvars`)
 
-Never edit `1-apps/variables-fast.tf`. Drop FAST `*.auto.tfvars.json` files into `1-apps/` and pass FAST map keys instead of raw resource IDs:
+Never edit `1-apps/variables-fast.tf`. Link or copy the FAST `2-networking` `*.auto.tfvars.json` output file(s) from the pinned Fabric tag (see the root `README.md`) into `1-apps/`; `1-apps` reads `vpc_self_links` (`map(string)`) and the nested `subnet_self_links` (`map(map(string))`) map, so pass FAST keys (or `$networks:` / `$subnets:` references) instead of raw resource IDs. Wait 1 to 2 minutes after FAST `2-project-factory` creates `iac-rw` and grants `roles/iam.serviceAccountTokenCreator` before running `1-apps`.
 
 ```hcl
 networking_config = {
@@ -64,6 +66,7 @@ networking_config = {
   subnet = "dev-spoke-0/europe-west1/default-ew1"
 }
 
+# Only for factories whose 1-apps declares service_account_emails (for example cloud-run-single).
 service_account_emails = {
   "service-01/iac-rw"       = "service-01/iac-rw"
   "service-01/crun-0"       = "service-01/crun-0"

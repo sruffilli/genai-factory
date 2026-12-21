@@ -22,6 +22,11 @@ It performs the following tasks:
   - **Model Armor**: directional safety templates (`user-to-ge`, `ge-to-user`, `agent-gateway-to-external`, `external-to-agent-gateway`) for Gemini Enterprise assistants and Agent Gateway `CONTENT_AUTHZ`, plus optional Vertex AI floor settings.
 - Grants the **IAM v3 Unified Access Policies** authorizing agent egress through IAP toward the registry, registered services, or unregistered external HTTPS endpoints.
 
+## Before you start
+
+- **Gemini Enterprise licenses (out of band):** Deploying an app creates the Discovery Engine search engine and sets `required_subscription_tier`, but does not purchase a license configuration or assign seats. Until an active subscription is provisioned and assigned to users (via auto-registration in `var.gemini_enterprise_user_store_config` or [ge-license](./ge-license/README.md)), `:search`, `:answer`, and `:streamAssist` return `400 FAILED_PRECONDITION` (`LICENSE_WITHOUT_SUBSCRIPTION_TIER`) even when the caller holds the required IAM roles. Use `SUBSCRIPTION_TIER_SEARCH` for search and answer, or `SUBSCRIPTION_TIER_SEARCH_AND_ASSISTANT` for apps with an assistant.
+- **Identity provider (IdP):** ACL-enabled data connectors require a location-level identity provider configured via `var.gemini_enterprise_iam.idp_type` (`"GSUITE"` for Google Workspace or Cloud Identity, or `"THIRD_PARTY"` with `workforce_pool_name` for Workforce Identity Federation). See [First-Party and Third-Party Data Connectors](#first-party-and-third-party-data-connectors).
+
 ## Deploy the stage
 
 If you created your project(s) through [0-prereqs](../0-prereqs/README.md), you should already see a `providers.tf` and a `terraform.auto.tfvars` file in this folder.
@@ -30,6 +35,10 @@ If you created your project(s) through [0-prereqs](../0-prereqs/README.md), you 
 terraform init
 terraform apply
 ```
+
+> [!NOTE]
+> - Wait 1 to 2 minutes after [0-prereqs](../0-prereqs/README.md) (or FAST `2-project-factory`) creates `iac-rw` and grants `roles/iam.serviceAccountTokenCreator` before running `terraform init` or `apply`, or impersonation can fail transiently with `403` / `PERMISSION_DENIED`.
+> - IAM v3 access policies are eventually consistent. If `google_iam_projects_policy_binding` returns `POLICY_NOT_FOUND` immediately after creating the policy, wait briefly and re-run `terraform apply`.
 
 ## Gemini Enterprise Applications
 
@@ -207,6 +216,9 @@ Listing app IDs in `app_ids` automatically attaches all `<collection_id>_<entity
 
 In a new project, ACL-enabled data connectors require a Discovery Engine location-level Identity Provider (`GSUITE` for Google Identity or `THIRD_PARTY` for Workforce Identity Federation) to be selected before creating the connector. Set `idp_type` (and `workforce_pool_name` when `idp_type = "THIRD_PARTY"`) in `var.gemini_enterprise_iam` so Terraform provisions `google_discovery_engine_acl_config.default` automatically before creating the connectors:
 
+> [!NOTE]
+> `google_discovery_engine_acl_config` is a singleton per project and location. Running `terraform destroy` removes it from Terraform state only and leaves the configured identity provider on the project until you update it or delete the project. If your landing zone enforces a single identity provider for all apps in that location, manage it there instead.
+
 ```hcl
 gemini_enterprise_iam = {
   idp_type = "GSUITE"
@@ -319,6 +331,9 @@ Optionally, you can enable **Model Armor** on both the **Agent Gateway** and **G
 Model Armor is opt-in: **a template is only created if its direction is referenced** by the Agent Gateway or by a Gemini Enterprise assistant. Each referenced template sets `modalities` and `data_residency_compliant = true` natively on `google_model_armor_template.default`.
 
 You can also enable project-wide Vertex AI and Google MCP server floor settings via `var.model_armor_floor_setting` (`integrated_services` defaults to `["AI_PLATFORM", "GOOGLE_MCP_SERVER"]`). Sanitize operation logging (`logging`) defaults to `false` on both templates and floor settings so raw prompts are not written to Cloud Logging unless you explicitly opt in (ideally alongside `sdp.advanced_config.deidentify_template`).
+
+> [!NOTE]
+> `google_model_armor_floorsetting` is a single project-wide resource (`projects/PROJECT_ID/locations/global/floorSetting`). When this stage manages it (`var.model_armor_floor_setting.enabled = true`), leave `model_armor_floor_setting` unset on the corresponding FAST project definition (or leave `enabled = false` here if FAST owns the floor setting) to avoid ownership drift.
 
 ```hcl
 agent_gateway_config = {
@@ -576,8 +591,8 @@ You can look at the template files ([1](../0-prereqs/templates/providers.tf.tpl)
 
 ### Working with Fabric FAST
 
-This stage is fully compatible with the latest tagged version of [Fabric FAST](https://github.com/GoogleCloudPlatform/cloud-foundation-fabric/tree/master/fast).
-You can create your host project and network resources using your FAST networking stage, and your service project using your own FAST project factory.
+This stage targets the pinned [Fabric FAST](https://github.com/GoogleCloudPlatform/cloud-foundation-fabric/tree/v61.0.0/fast) release (`v61.0.0`; see the root [README](../../README.md#cloud-foundation-fabric-compatibility)). Compatibility with newer tags or `master` is not guaranteed.
+You can create your host project and network resources using your FAST networking stage, and your service project using your own FAST project factory (adapting the YAML files in `0-prereqs/data/projects/` to your FAST dataset rather than copying them verbatim).
 <!-- BEGIN TFDOC -->
 ## Variables
 

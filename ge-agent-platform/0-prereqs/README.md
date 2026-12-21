@@ -21,6 +21,9 @@ This stage leverages the Cloud Foundation Fabric [project-factory module](https:
 
 The [host](data/projects/host.yaml) and [service](data/projects/service-01.yaml) YAML files contain the definition of these resources.
 
+> [!NOTE]
+> Enabling the APIs declared in `service-01.yaml` also enables transitive dependency APIs in Google Cloud, including `apphub.googleapis.com` and `apphubendpoint.googleapis.com`. Include those transitive APIs in any `gcp.restrictServiceUsage` allowlist, and expect them to remain enabled if you disable only the declared APIs on an existing project.
+
 ## Required roles
 
 To execute this stage, you need these roles:
@@ -45,11 +48,14 @@ terraform apply
 
 You should now see the `providers.tf` and `terraform.auto.tfvars` files in the [1-apps folder](../1-apps/README.md). Enter the [1-apps folder](../1-apps/README.md) to proceed with the deployment.
 
+> [!NOTE]
+> Newly created `iac-rw` service accounts and `roles/iam.serviceAccountTokenCreator` bindings typically take 1 to 2 minutes to propagate across Google Cloud IAM. If `1-apps` fails immediately with a permission error when impersonating `iac-rw`, wait briefly and retry.
+
 ## Manage prerequisites independently
 
 Skip this stage if you prefer to create the prerequisites using your own workflow.
 
-This factory integrates seamlessly with the latest version of [Fabric FAST](https://github.com/GoogleCloudPlatform/cloud-foundation-fabric/tree/master/fast). You can leverage the Shared VPCs created in your networking stage and the projects created in your project factory.
+This factory targets the pinned [Fabric FAST](https://github.com/GoogleCloudPlatform/cloud-foundation-fabric/tree/v61.0.0/fast) release (`v61.0.0`; see the root [README](../../README.md#cloud-foundation-fabric-compatibility)). Compatibility with newer tags or `master` is not guaranteed. You can leverage the Shared VPCs created in your networking stage and the projects created in your project factory.
 
 Alternatively, use your own tooling to create these resources.
 

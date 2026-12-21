@@ -49,7 +49,7 @@ cd ..
 
 # Deploy the platform services.
 cd 1-apps
-cp terraform.tfvars.sample terraform.tfvars # Customize.
+cp terraform.tfvars.sample terraform.tfvars # Customize, when the factory provides a sample file.
 terraform init
 terraform apply
 

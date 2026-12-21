@@ -105,7 +105,7 @@ Do not edit the `variables-fast.tf` file. It needs to reflect FAST standards and
 
 ### Working with Fabric FAST
 
-This stage is fully compatible with the latest tagged version of [Fabric FAST](https://github.com/GoogleCloudPlatform/cloud-foundation-fabric/tree/master/fast).
+This stage targets the pinned [Fabric FAST](https://github.com/GoogleCloudPlatform/cloud-foundation-fabric/tree/v61.0.0/fast) release (`v61.0.0`; see the root [README](../../README.md#cloud-foundation-fabric-compatibility)). Compatibility with newer tags or `master` is not guaranteed.
 You can create your host project and network resources by using your FAST networking stage, and your service project by using your own FAST project factory.
 Once you have completed these operations, create your `providers.tf` file and make sure you drop your `auto.tfvars.json` files from FAST inside this folder. Finally, create your `terraform.tfvars` file and reference the keys of the maps imported from FAST.
 

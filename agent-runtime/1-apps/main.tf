@@ -205,8 +205,9 @@ module "firestore" {
   source     = "github.com/GoogleCloudPlatform/cloud-foundation-fabric//modules/firestore?ref=v61.0.0"
   project_id = var.project_id
   database = {
-    name        = var.name
-    type        = "FIRESTORE_NATIVE"
-    location_id = var.region
+    deletion_policy = var.enable_deletion_protection ? "ABANDON" : "DELETE"
+    location_id     = var.region
+    name            = var.name
+    type            = "FIRESTORE_NATIVE"
   }
 }
