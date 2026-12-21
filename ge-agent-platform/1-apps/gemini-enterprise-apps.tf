@@ -292,12 +292,21 @@ resource "google_discovery_engine_data_store" "companion" {
       v1_ep="https://$${host_prefix}discoveryengine.googleapis.com/v1"
       v1alpha_ep="https://$${host_prefix}discoveryengine.googleapis.com/v1alpha"
 
+      impersonate_sa="$${GOOGLE_IMPERSONATE_SERVICE_ACCOUNT:-$${CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT:-}}"
       if [[ -n "$${GOOGLE_OAUTH_ACCESS_TOKEN:-}" ]]; then
         token="$GOOGLE_OAUTH_ACCESS_TOKEN"
-      elif [[ -n "$${GOOGLE_IMPERSONATE_SERVICE_ACCOUNT:-}" ]]; then
-        token="$(gcloud auth print-access-token --impersonate-service-account="$GOOGLE_IMPERSONATE_SERVICE_ACCOUNT")"
+      elif [[ -n "$impersonate_sa" ]]; then
+        token="$(gcloud auth print-access-token --impersonate-service-account="$impersonate_sa")"
       else
-        token="$(gcloud auth print-access-token 2>/dev/null || gcloud auth application-default print-access-token)"
+        echo "Warning: GOOGLE_OAUTH_ACCESS_TOKEN, GOOGLE_IMPERSONATE_SERVICE_ACCOUNT, and CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT are unset; using ambient gcloud credentials (provider impersonation does not propagate to local-exec)." >&2
+        if ! token="$(gcloud auth print-access-token)" || [[ -z "$${token//[[:space:]]/}" ]]; then
+          echo "Warning: gcloud auth print-access-token failed; falling back to application-default credentials." >&2
+          token="$(gcloud auth application-default print-access-token)"
+        fi
+      fi
+      if [[ -z "$${token//[[:space:]]/}" ]]; then
+        echo "Failed to obtain an access token for Discovery Engine detach." >&2
+        exit 1
       fi
       quota_project="$${GOOGLE_BILLING_PROJECT:-$${CLOUDSDK_BILLING_QUOTA_PROJECT:-$PROJECT}}"
 
@@ -464,12 +473,17 @@ resource "google_discovery_engine_search_engine" "default" {
   depends_on = [
     google_discovery_engine_acl_config.default,
     google_discovery_engine_cmek_config.default,
+    google_discovery_engine_data_store.companion,
+    google_discovery_engine_data_store.default,
     google_discovery_engine_user_store.default,
   ]
 
-  # Data stores are attached and detached via terraform_data.app_data_stores and
-  # store/connector destroy provisioners so google_discovery_engine_search_engine
-  # never depends on store or connector lifecycles.
+  # Keep data_store_ids empty and reconciled via terraform_data.app_data_stores
+  # so removing a store or connector from configuration does not modify or
+  # replace the engine, and connectors remain decoupled for targeted destroy.
+  # Depending on managed and companion data stores guarantees full destroy
+  # deletes engines before data stores and stops before removing companion
+  # stores when deletion protection is enabled.
   lifecycle {
     ignore_changes = [
       data_store_ids,
