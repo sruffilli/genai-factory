@@ -349,17 +349,45 @@ resource "google_discovery_engine_data_store" "default" {
     google_discovery_engine_cmek_config.default,
     google_discovery_engine_user_store.default,
   ]
+}
 
-  # Discovery Engine rejects deleting a DataStore while it is still listed on
-  # an Engine. Detach it from any referencing engine before destruction.
+# Discovery Engine rejects deleting a DataStore while it is still listed on an
+# Engine. Detach it from any referencing engine before destruction. Hosted on
+# terraform_data so destroy-time provisioners can read
+# rest_impersonate_service_account from self.input (Terraform forbids var.*
+# references inside when = destroy provisioners).
+resource "terraform_data" "data_store_detach" {
+  for_each = local.gemini_enterprise_data_stores
+
+  input = {
+    data_store_ids = [
+      google_discovery_engine_data_store.default[each.key].data_store_id
+    ]
+    deletion_policy = coalesce(
+      google_discovery_engine_data_store.default[each.key].deletion_policy,
+      "DELETE"
+    )
+    impersonate_service_account = var.rest_impersonate_service_account
+    location                    = google_discovery_engine_data_store.default[each.key].location
+    project                     = google_discovery_engine_data_store.default[each.key].project
+  }
+
+  triggers_replace = google_discovery_engine_data_store.default[each.key].id
+
   provisioner "local-exec" {
     when        = destroy
     interpreter = ["/bin/bash", "-c"]
     environment = {
-      DATA_STORE_IDS  = jsonencode([self.data_store_id])
-      DELETION_POLICY = coalesce(self.deletion_policy, "DELETE")
-      LOCATION        = self.location
-      PROJECT         = self.project
+      DATA_STORE_IDS  = jsonencode(self.input.data_store_ids)
+      DELETION_POLICY = self.input.deletion_policy
+      LOCATION        = self.input.location
+      MODULE_DIR      = path.module
+      PROJECT         = self.input.project
+      REST_IMPERSONATE_SERVICE_ACCOUNT = (
+        self.input.impersonate_service_account == null
+        ? ""
+        : self.input.impersonate_service_account
+      )
     }
     command = <<-EOT
       set -euo pipefail
@@ -373,20 +401,14 @@ resource "google_discovery_engine_data_store" "default" {
       v1_ep="https://$${host_prefix}discoveryengine.googleapis.com/v1"
       v1alpha_ep="https://$${host_prefix}discoveryengine.googleapis.com/v1alpha"
 
-      if [[ -n "$${GOOGLE_OAUTH_ACCESS_TOKEN:-}" ]]; then
-        token="$GOOGLE_OAUTH_ACCESS_TOKEN"
-      elif [[ -n "$${GOOGLE_IMPERSONATE_SERVICE_ACCOUNT:-}" ]]; then
-        token="$(gcloud auth print-access-token --impersonate-service-account="$GOOGLE_IMPERSONATE_SERVICE_ACCOUNT")"
-      else
-        token="$(gcloud auth print-access-token 2>/dev/null || gcloud auth application-default print-access-token)"
-      fi
-      quota_project="$${GOOGLE_BILLING_PROJECT:-$${CLOUDSDK_BILLING_QUOTA_PROJECT:-$PROJECT}}"
+      # shellcheck source=scripts/rest-auth.sh
+      source "$MODULE_DIR/scripts/rest-auth.sh"
 
       hdr=$(mktemp)
       body=$(mktemp)
       resp=$(mktemp)
-      chmod 600 "$hdr"
-      printf 'header = "Authorization: Bearer %s"\nheader = "X-Goog-User-Project: %s"\n' "$token" "$quota_project" > "$hdr"
+      trap 'rm -f "$hdr" "$body" "$resp"' EXIT
+      write_rest_auth_headers "$hdr" "$PROJECT"
 
       lockbase="/tmp/ge-ds-sync-$${PROJECT}-$${LOCATION}"
       if command -v flock >/dev/null 2>&1; then
@@ -602,23 +624,50 @@ resource "google_discovery_engine_data_connector" "default" {
     }
   }
 
-  # Terraform destroys removed data_connector instances before updating
-  # google_discovery_engine_search_engine in-place, and the Discovery Engine
-  # API rejects deleting a DataConnector while any of its entity data stores
-  # are still listed on an Engine. Detach them first.
+}
+
+# Terraform destroys removed data_connector instances before updating
+# google_discovery_engine_search_engine in-place, and the Discovery Engine
+# API rejects deleting a DataConnector while any of its entity data stores
+# are still listed on an Engine. Detach them first. Hosted on terraform_data
+# so destroy-time provisioners can read rest_impersonate_service_account from
+# self.input (Terraform forbids var.* references inside when = destroy
+# provisioners).
+resource "terraform_data" "data_connector_detach" {
+  for_each = local.gemini_enterprise_data_connectors
+
+  input = {
+    data_store_ids = [
+      for e in google_discovery_engine_data_connector.default[each.key].entities :
+      try(e.data_store, null) != null && try(e.data_store, "") != ""
+      ? basename(e.data_store)
+      : "${google_discovery_engine_data_connector.default[each.key].collection_id}_${e.entity_name}"
+    ]
+    deletion_policy = coalesce(
+      google_discovery_engine_data_connector.default[each.key].deletion_policy,
+      "DELETE"
+    )
+    impersonate_service_account = var.rest_impersonate_service_account
+    location                    = google_discovery_engine_data_connector.default[each.key].location
+    project                     = google_discovery_engine_data_connector.default[each.key].project
+  }
+
+  triggers_replace = google_discovery_engine_data_connector.default[each.key].id
+
   provisioner "local-exec" {
     when        = destroy
     interpreter = ["/bin/bash", "-c"]
     environment = {
-      DATA_STORE_IDS = jsonencode([
-        for e in self.entities :
-        try(e.data_store, null) != null && try(e.data_store, "") != ""
-        ? basename(e.data_store)
-        : "${self.collection_id}_${e.entity_name}"
-      ])
-      DELETION_POLICY = coalesce(self.deletion_policy, "DELETE")
-      LOCATION        = self.location
-      PROJECT         = self.project
+      DATA_STORE_IDS  = jsonencode(self.input.data_store_ids)
+      DELETION_POLICY = self.input.deletion_policy
+      LOCATION        = self.input.location
+      MODULE_DIR      = path.module
+      PROJECT         = self.input.project
+      REST_IMPERSONATE_SERVICE_ACCOUNT = (
+        self.input.impersonate_service_account == null
+        ? ""
+        : self.input.impersonate_service_account
+      )
     }
     command = <<-EOT
       set -euo pipefail
@@ -632,20 +681,14 @@ resource "google_discovery_engine_data_connector" "default" {
       v1_ep="https://$${host_prefix}discoveryengine.googleapis.com/v1"
       v1alpha_ep="https://$${host_prefix}discoveryengine.googleapis.com/v1alpha"
 
-      if [[ -n "$${GOOGLE_OAUTH_ACCESS_TOKEN:-}" ]]; then
-        token="$GOOGLE_OAUTH_ACCESS_TOKEN"
-      elif [[ -n "$${GOOGLE_IMPERSONATE_SERVICE_ACCOUNT:-}" ]]; then
-        token="$(gcloud auth print-access-token --impersonate-service-account="$GOOGLE_IMPERSONATE_SERVICE_ACCOUNT")"
-      else
-        token="$(gcloud auth print-access-token 2>/dev/null || gcloud auth application-default print-access-token)"
-      fi
-      quota_project="$${GOOGLE_BILLING_PROJECT:-$${CLOUDSDK_BILLING_QUOTA_PROJECT:-$PROJECT}}"
+      # shellcheck source=scripts/rest-auth.sh
+      source "$MODULE_DIR/scripts/rest-auth.sh"
 
       hdr=$(mktemp)
       body=$(mktemp)
       resp=$(mktemp)
-      chmod 600 "$hdr"
-      printf 'header = "Authorization: Bearer %s"\nheader = "X-Goog-User-Project: %s"\n' "$token" "$quota_project" > "$hdr"
+      trap 'rm -f "$hdr" "$body" "$resp"' EXIT
+      write_rest_auth_headers "$hdr" "$PROJECT"
 
       lockbase="/tmp/ge-ds-sync-$${PROJECT}-$${LOCATION}"
       if command -v flock >/dev/null 2>&1; then
@@ -798,18 +841,47 @@ resource "google_discovery_engine_data_connector" "mcp" {
     }
   }
 
-  # Terraform destroys removed data_connector instances before updating
-  # google_discovery_engine_search_engine in-place, and the Discovery Engine
-  # API rejects deleting a DataConnector while its _mcp_data data store is
-  # still listed on an Engine. Detach it from any engine first on destroy.
+}
+
+# Terraform destroys removed data_connector instances before updating
+# google_discovery_engine_search_engine in-place, and the Discovery Engine
+# API rejects deleting a DataConnector while its _mcp_data data store is
+# still listed on an Engine. Detach it from any engine first on destroy.
+# Hosted on terraform_data so destroy-time provisioners can read
+# rest_impersonate_service_account from self.input (Terraform forbids var.*
+# references inside when = destroy provisioners).
+resource "terraform_data" "mcp_data_connector_detach" {
+  for_each = local.gemini_enterprise_mcp_data_connectors
+
+  input = {
+    data_store_ids = [
+      "${google_discovery_engine_data_connector.mcp[each.key].collection_id}_mcp_data"
+    ]
+    deletion_policy = coalesce(
+      google_discovery_engine_data_connector.mcp[each.key].deletion_policy,
+      "DELETE"
+    )
+    impersonate_service_account = var.rest_impersonate_service_account
+    location                    = google_discovery_engine_data_connector.mcp[each.key].location
+    project                     = google_discovery_engine_data_connector.mcp[each.key].project
+  }
+
+  triggers_replace = google_discovery_engine_data_connector.mcp[each.key].id
+
   provisioner "local-exec" {
     when        = destroy
     interpreter = ["/bin/bash", "-c"]
     environment = {
-      DATA_STORE_IDS  = jsonencode(["${self.collection_id}_mcp_data"])
-      DELETION_POLICY = coalesce(self.deletion_policy, "DELETE")
-      LOCATION        = self.location
-      PROJECT         = self.project
+      DATA_STORE_IDS  = jsonencode(self.input.data_store_ids)
+      DELETION_POLICY = self.input.deletion_policy
+      LOCATION        = self.input.location
+      MODULE_DIR      = path.module
+      PROJECT         = self.input.project
+      REST_IMPERSONATE_SERVICE_ACCOUNT = (
+        self.input.impersonate_service_account == null
+        ? ""
+        : self.input.impersonate_service_account
+      )
     }
     command = <<-EOT
       set -euo pipefail
@@ -823,20 +895,14 @@ resource "google_discovery_engine_data_connector" "mcp" {
       v1_ep="https://$${host_prefix}discoveryengine.googleapis.com/v1"
       v1alpha_ep="https://$${host_prefix}discoveryengine.googleapis.com/v1alpha"
 
-      if [[ -n "$${GOOGLE_OAUTH_ACCESS_TOKEN:-}" ]]; then
-        token="$GOOGLE_OAUTH_ACCESS_TOKEN"
-      elif [[ -n "$${GOOGLE_IMPERSONATE_SERVICE_ACCOUNT:-}" ]]; then
-        token="$(gcloud auth print-access-token --impersonate-service-account="$GOOGLE_IMPERSONATE_SERVICE_ACCOUNT")"
-      else
-        token="$(gcloud auth print-access-token 2>/dev/null || gcloud auth application-default print-access-token)"
-      fi
-      quota_project="$${GOOGLE_BILLING_PROJECT:-$${CLOUDSDK_BILLING_QUOTA_PROJECT:-$PROJECT}}"
+      # shellcheck source=scripts/rest-auth.sh
+      source "$MODULE_DIR/scripts/rest-auth.sh"
 
       hdr=$(mktemp)
       body=$(mktemp)
       resp=$(mktemp)
-      chmod 600 "$hdr"
-      printf 'header = "Authorization: Bearer %s"\nheader = "X-Goog-User-Project: %s"\n' "$token" "$quota_project" > "$hdr"
+      trap 'rm -f "$hdr" "$body" "$resp"' EXIT
+      write_rest_auth_headers "$hdr" "$PROJECT"
 
       lockbase="/tmp/ge-ds-sync-$${PROJECT}-$${LOCATION}"
       if command -v flock >/dev/null 2>&1; then
@@ -950,8 +1016,14 @@ resource "terraform_data" "mcp_agent_gateway_patch" {
       CONNECTOR_KEY  = each.key
       CONNECTOR_NAME = google_discovery_engine_data_connector.mcp[each.key].name
       LOCATION       = var.location
+      MODULE_DIR     = path.module
       PATCH_BODY     = each.value.patch_body
       PROJECT        = var.project_id
+      REST_IMPERSONATE_SERVICE_ACCOUNT = (
+        var.rest_impersonate_service_account == null
+        ? ""
+        : var.rest_impersonate_service_account
+      )
     }
     command = <<-EOT
       set -euo pipefail
@@ -961,20 +1033,13 @@ resource "terraform_data" "mcp_agent_gateway_patch" {
       endpoint="https://$${host_prefix}discoveryengine.googleapis.com/v1"
       url="$${endpoint}/$${CONNECTOR_NAME}"
 
-      if [[ -n "$${GOOGLE_OAUTH_ACCESS_TOKEN:-}" ]]; then
-        token="$GOOGLE_OAUTH_ACCESS_TOKEN"
-      elif [[ -n "$${GOOGLE_IMPERSONATE_SERVICE_ACCOUNT:-}" ]]; then
-        token="$(gcloud auth print-access-token --impersonate-service-account="$GOOGLE_IMPERSONATE_SERVICE_ACCOUNT")"
-      else
-        token="$(gcloud auth print-access-token 2>/dev/null || gcloud auth application-default print-access-token)"
-      fi
-      quota_project="$${GOOGLE_BILLING_PROJECT:-$${CLOUDSDK_BILLING_QUOTA_PROJECT:-$PROJECT}}"
+      # shellcheck source=scripts/rest-auth.sh
+      source "$MODULE_DIR/scripts/rest-auth.sh"
 
       hdr=$(mktemp)
       body=$(mktemp)
-      chmod 600 "$hdr"
-      printf 'header = "Authorization: Bearer %s"\nheader = "X-Goog-User-Project: %s"\n' "$token" "$quota_project" > "$hdr"
       trap 'rm -f "$hdr" "$body"' EXIT
+      write_rest_auth_headers "$hdr" "$PROJECT"
 
       for attempt in {1..12}; do
         status=$(printf '%s' "$PATCH_BODY" | curl -sS -X PATCH -K "$hdr" \

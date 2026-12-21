@@ -1277,3 +1277,20 @@ variable "region" {
   nullable    = false
   default     = "europe-west1"
 }
+
+variable "rest_impersonate_service_account" {
+  description = "Optional service account email impersonated by local-exec Discovery Engine REST provisioners. When null, provisioners fall back to GOOGLE_IMPERSONATE_SERVICE_ACCOUNT, CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT, or ambient gcloud credentials (GOOGLE_OAUTH_ACCESS_TOKEN always takes precedence when set)."
+  type        = string
+  default     = null
+
+  validation {
+    condition = (
+      var.rest_impersonate_service_account == null
+      || can(regex(
+        "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?@([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+gserviceaccount\\.com$",
+        var.rest_impersonate_service_account
+      ))
+    )
+    error_message = "The rest_impersonate_service_account must be a bare Google Cloud service account email (for example 'iac-rw@my-project-id.iam.gserviceaccount.com'), without a 'serviceAccount:' prefix or whitespace."
+  }
+}

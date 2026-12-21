@@ -667,11 +667,68 @@ values:
       connectors: '[]'
       data_store_ids: '["ge-app-single-companion","kb-structured"]'
       mcp_connectors: '[]'
+  terraform_data.companion_data_store_detach["ge-app-adopted"]:
+    input:
+      data_store_ids:
+        - ge-app-adopted-companion
+      deletion_policy: DELETE
+      impersonate_service_account:
+      location: eu
+      project: test-gf-geap-0
+  terraform_data.companion_data_store_detach["ge-app-single"]:
+    input:
+      data_store_ids:
+        - ge-app-single-companion
+      deletion_policy: DELETE
+      impersonate_service_account:
+      location: eu
+      project: test-gf-geap-0
+  terraform_data.data_connector_detach["confluence"]:
+    input:
+      data_store_ids:
+        -
+        -
+      deletion_policy: PREVENT
+      impersonate_service_account:
+      location: eu
+      project: test-gf-geap-0
+  terraform_data.data_connector_detach["onedrive"]:
+    input:
+      data_store_ids:
+        -
+      deletion_policy: PREVENT
+      impersonate_service_account:
+      location: eu
+      project: test-gf-geap-0
+  terraform_data.data_store_detach["kb-docs"]:
+    input:
+      data_store_ids:
+        - kb-docs
+      deletion_policy: PREVENT
+      impersonate_service_account:
+      location: eu
+      project: test-gf-geap-0
+  terraform_data.data_store_detach["kb-structured"]:
+    input:
+      data_store_ids:
+        - kb-structured
+      deletion_policy: PREVENT
+      impersonate_service_account:
+      location: eu
+      project: test-gf-geap-0
   terraform_data.mcp_agent_gateway_patch["weather-mcp/ge-app-main"]:
     input:
     output:
     triggers_replace:
       patch_body: 38f80b9552e2ff5447c7b0cbbda38c0b56fc2e11eb9380a01878333508b44110
+  terraform_data.mcp_data_connector_detach["weather-mcp/ge-app-main"]:
+    input:
+      data_store_ids:
+        - weather-mcp-ge-app-main_mcp_data
+      deletion_policy: PREVENT
+      impersonate_service_account:
+      location: eu
+      project: test-gf-geap-0
 
 counts:
   google_agent_registry_service: 1
@@ -696,8 +753,8 @@ counts:
   google_network_services_authz_extension: 1
   google_project_iam_member: 5
   modules: 1
-  resources: 39
-  terraform_data: 6
+  resources: 46
+  terraform_data: 13
 
 outputs:
   access_policy_ids: __missing__

@@ -31,6 +31,26 @@ terraform init
 terraform apply
 ```
 
+### REST provisioner authentication and impersonation
+
+Seven `local-exec` provisioners call the Discovery Engine REST API through `curl` (`terraform_data.app_data_stores`, `terraform_data.app_agent_gateway_patch`, and `terraform_data.mcp_agent_gateway_patch` on create; `terraform_data.companion_data_store_detach`, `terraform_data.data_store_detach`, `terraform_data.data_connector_detach`, and `terraform_data.mcp_data_connector_detach` on destroy). Because HCL and `local-exec` cannot read `impersonate_service_account` from the `google` provider block, set `var.rest_impersonate_service_account` to the same automation service account configured in `providers.tf` (for example `iac-rw` from `0-prereqs` or FAST `2-project-factory`):
+
+```hcl
+rest_impersonate_service_account = "iac-rw@my-project-id.iam.gserviceaccount.com"
+```
+
+Leave `rest_impersonate_service_account` unset (`null`) to rely on environment variables or ambient `gcloud` credentials. All seven provisioners source [`scripts/rest-auth.sh`](./scripts/rest-auth.sh), write `Authorization` and `X-Goog-User-Project` headers to a mode-`0600` temporary `curl -K` config file removed on exit (keeping tokens out of process arguments and logs), and resolve credentials in this order:
+
+1. `GOOGLE_OAUTH_ACCESS_TOKEN` (pre-minted bearer token).
+2. `var.rest_impersonate_service_account` (stored in `terraform_data.*_detach[*].input` so destroy-time hooks reuse it; changing the variable updates `input` in place without replacing resources).
+3. `GOOGLE_IMPERSONATE_SERVICE_ACCOUNT`.
+4. `CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT`.
+5. Ambient `gcloud` credentials (active account, then ADC).
+
+When impersonation is selected (steps 2–4), the helper runs `gcloud auth print-access-token --impersonate-service-account=...` and falls back only to `gcloud auth application-default print-access-token --impersonate-service-account=...`. It fails closed rather than falling back to un-impersonated credentials. The `X-Goog-User-Project` quota project header resolves as `GOOGLE_BILLING_PROJECT`, then `CLOUDSDK_BILLING_QUOTA_PROJECT`, then `var.project_id`.
+
+If you rotate `rest_impersonate_service_account` before running `terraform destroy`, run `terraform apply` first so Terraform writes the new email into `terraform_data.*_detach` state, or export `GOOGLE_OAUTH_ACCESS_TOKEN` for an immediate one-shot override. Existing deployments applied before this change must run `terraform apply` once after upgrading (creating the `terraform_data.*_detach` companions in state without replacing existing data stores or connectors) before removing data stores or connectors or running `terraform destroy`; otherwise the detach hook is skipped and deletion can fail with `400 FAILED_PRECONDITION`.
+
 ## Gemini Enterprise Applications
 
 You can define Gemini Enterprise applications using `var.gemini_enterprise_apps`, keyed by engine ID (the app ID shown in the Cloud Console).
@@ -201,7 +221,7 @@ When `json_schema` is set, `skip_default_schema_creation` automatically defaults
 
 First-party and third-party Gemini Enterprise data connectors (such as Microsoft 365 Exchange Online/Outlook, OneDrive, SharePoint, Jira Cloud, Confluence Cloud, Google Drive, Gmail, etc.) are managed via `var.gemini_enterprise_data_connectors` (`google_discovery_engine_data_connector.default`), keyed by collection ID.
 
-Listing app IDs in `app_ids` automatically attaches all `<collection_id>_<entity_name>` data stores created by the connector to those Gemini Enterprise applications via `terraform_data.app_data_stores`. Because `google_discovery_engine_search_engine.default` ignores changes to `data_store_ids` and each connector runs a destroy-time `local-exec` provisioner to detach its `<collection_id>_*` data stores before deletion, you can detach or destroy connectors (even with `terraform destroy -target='google_discovery_engine_data_connector.default[...]'`) without ever affecting or replacing the search engine.
+Listing app IDs in `app_ids` automatically attaches all `<collection_id>_<entity_name>` data stores created by the connector to those Gemini Enterprise applications via `terraform_data.app_data_stores`. Because `google_discovery_engine_search_engine.default` ignores changes to `data_store_ids` and each connector's companion `terraform_data.data_connector_detach` resource runs a destroy-time `local-exec` provisioner to detach its `<collection_id>_*` data stores before deletion, you can remove or destroy a connector from `var.gemini_enterprise_data_connectors` via `terraform apply` without affecting sibling connectors or replacing the search engine. (If you instead run `terraform destroy -target='google_discovery_engine_data_connector.default[...]'` while multiple connectors exist, Terraform's resource-level graph also destroys sibling `terraform_data.data_connector_detach` instances; also remove the targeted connector from `var.gemini_enterprise_data_connectors` before re-running `terraform apply` afterward so Terraform restores attachments for the remaining connectors without recreating it.)
 
 `json_params`, `destination_configs[*].params`, and `entities[*].params` accept either a path to a JSON file (relative to `1-apps/` or absolute) or an inline JSON string, and are automatically compacted via `jsonencode(jsondecode(...))` to match Terraform state. For `outlook` and `sharepoint` connectors, Terraform also appends the backend-generated trailing `root` and `site` entities automatically so subsequent plans show zero diffs.
 
@@ -578,6 +598,8 @@ You can look at the template files ([1](../0-prereqs/templates/providers.tf.tpl)
 
 This stage is fully compatible with the latest tagged version of [Fabric FAST](https://github.com/GoogleCloudPlatform/cloud-foundation-fabric/tree/master/fast).
 You can create your host project and network resources using your FAST networking stage, and your service project using your own FAST project factory.
+
+When FAST's generated `providers.tf` impersonates the project's `iac-rw` automation service account, either set `rest_impersonate_service_account` to that same service account email in your `1-apps` `.tfvars` or export `GOOGLE_IMPERSONATE_SERVICE_ACCOUNT` (or `CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT`) together with `CLOUDSDK_BILLING_QUOTA_PROJECT=<project_id>` before running `terraform apply` and `terraform destroy`.
 <!-- BEGIN TFDOC -->
 ## Variables
 
@@ -606,6 +628,7 @@ You can create your host project and network resources using your FAST networkin
 | [name](variables.tf#L1201) | The name of the resources. | <code>string</code> |  | <code>&#34;geap&#34;</code> |
 | [oauth_config](variables.tf#L1223) | Default OAuth 2.0 configuration for custom MCP server data connectors. Can be overridden per service via agent_registry_services[*].oauth_config. | <code title="object&#40;&#123;&#10;  auth_uri &#61; string&#10;  client_id       &#61; string&#10;  token_uri       &#61; string&#10;  auth_uri_params &#61; optional&#40;string&#41;&#10;  client_secret                &#61; optional&#40;string&#41;&#10;  client_secret_basic_override &#61; optional&#40;bool, true&#41;&#10;  pkce_support_enabled         &#61; optional&#40;bool, true&#41;&#10;  scopes                       &#61; optional&#40;list&#40;string&#41;, &#91;&#93;&#41;&#10;&#125;&#41;">object&#40;&#123;&#8230;&#125;&#41;</code> |  | <code>null</code> |
 | [region](variables.tf#L1274) | The GCP region where to deploy the resources. | <code>string</code> |  | <code>&#34;europe-west1&#34;</code> |
+| [rest_impersonate_service_account](variables.tf#L1281) | Optional service account email impersonated by local-exec Discovery Engine REST provisioners. When null, provisioners fall back to GOOGLE_IMPERSONATE_SERVICE_ACCOUNT, CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT, or ambient gcloud credentials (GOOGLE_OAUTH_ACCESS_TOKEN always takes precedence when set). | <code>string</code> |  | <code>null</code> |
 | [subnet_self_links](variables-fast.tf#L15) | Shared VPCs subnet IDs. | <code>map&#40;map&#40;string&#41;&#41;</code> |  | <code>&#123;&#125;</code> |
 | [vpc_self_links](variables-fast.tf#L23) | Shared VPC name => self link mappings. | <code>map&#40;string&#41;</code> |  | <code>&#123;&#125;</code> |
 
