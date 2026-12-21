@@ -44,7 +44,7 @@ The `ge-agent-platform` factory provisions an enterprise-ready **Gemini Enterpri
   - [`1-apps/ge-license/`](./1-apps/ge-license/README.md) (`gemini-common.sh`, `gemini-license-sync.sh`, `gemini-helpers.sh`, `Dockerfile`, `entrypoint.sh`, `config.json.example`)
 - **Tests** ([`tests/ge_agent_platform/`](../tests/ge_agent_platform)):
   - `0_prereqs`: `simple`, `no_host_prj`
-  - `1_apps`: `simple`, `fast`, `gemini_enterprise`, `iam`, `model_armor`, `agent_gateway_region`
+  - `1_apps`: `simple`, `fast`, `consumer_projects`, `gemini_enterprise`, `gemini_enterprise_global`, `iam`, `model_armor`, `agent_gateway_region`, `adopt_assistants_false`
 
 ## Testing & Inventory Regeneration
 
@@ -60,7 +60,7 @@ for t in simple no_host_prj; do
 done
 
 # Regenerate 1-apps inventories
-for t in simple fast gemini_enterprise iam model_armor agent_gateway_region; do
+for t in simple fast consumer_projects gemini_enterprise gemini_enterprise_global iam model_armor agent_gateway_region adopt_assistants_false; do
   uv run tools/plan_summary.py ge-agent-platform/1-apps \
     tests/ge_agent_platform/1_apps/${t}.tfvars \
     > tests/ge_agent_platform/1_apps/${t}.yaml
@@ -76,10 +76,15 @@ uv run yamlfix tests/ge_agent_platform
 
 - `gemini_enterprise_apps[*].assistant` defaults to `null` (opt-in), so apps without an `assistant` block deploy cleanly in a single `terraform apply`.
 - Creating a `google_discovery_engine_search_engine` with `APP_TYPE_INTRANET` automatically provisions a `default_assistant` resource on the backend.
-- When you enable `assistant = { ... }` on an app, import its `default_assistant` first to avoid `409 AlreadyExists`:
-  1. `terraform apply` (with `assistant` omitted, or `-target=google_discovery_engine_search_engine.default`)
-  2. `terraform import 'google_discovery_engine_assistant.default["<app_key>"]' projects/<project_id>/locations/<location>/collections/default_collection/engines/<engine_id>/assistants/default_assistant`
-  3. Add `assistant = { ... }` and run `terraform apply`
+- `1-apps` gates assistant management and declarative `import` blocks behind two boolean variables:
+  - `adopt_assistants` (default `true`): includes `google_discovery_engine_assistant.default` for apps with `assistant != null`.
+  - `import_assistants` (default `false`): emits a `for_each` `import` block for each managed assistant when `adopt_assistants` is also `true` (deriving `projects/<project_id>/locations/<location>/collections/<collection_id>/engines/<engine_id>/assistants/<assistant_id>` solely from variables so keys and IDs stay plan-known).
+- **Why `import_assistants` defaults to `false`:** Both Terraform and OpenTofu execute `ImportResourceState` and `ReadResource` against the Discovery Engine API during `terraform plan` (even with `-refresh=false`) whenever an `import` block targets a resource not in state. Keeping `import_assistants = false` preserves existing state addresses and keeps offline `tftest` plans (which use dummy credentials) working without hitting GCP.
+- **Two-command fresh apply flow** (no `-target` or manual CLI `terraform import`, compatible with plan/apply CI pipelines):
+  1. `terraform apply -var="adopt_assistants=false"`: creates the search engines and supporting resources (including assistant-referenced Model Armor templates, which are not gated on `adopt_assistants`).
+  2. `terraform apply -var="import_assistants=true"`: declaratively imports each app's auto-created `default_assistant` and reconciles its settings.
+- Setting `import_assistants = true` in live `terraform.tfvars` is also safe: already-imported resources are no-ops, and passing `-var="adopt_assistants=false"` on pass 1 suppresses both the assistant resources and the `import` blocks.
+- **Day-2 caveat:** On an existing deployment that already manages assistants in state, running with `adopt_assistants = false` temporarily removes those assistants from state (displaying `will be destroyed` in the plan without deleting them in GCP because `deletion_policy = "ABANDON"`), and pass 2 re-imports them. To avoid transiently removing existing assistants from state when adding a new app, omit `assistant` on the new app until its engine exists, or run `terraform import` for that single app.
 
 ### 2. Decoupled Search Engine `data_store_ids` & Single-Data-Store Companion Workaround
 

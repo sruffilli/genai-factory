@@ -84,6 +84,13 @@ variable "access_policies" {
   }
 }
 
+variable "adopt_assistants" {
+  description = "Whether to manage google_discovery_engine_assistant resources for apps with an assistant block. Set to false on the first apply so engines are created before adopting their auto-created default_assistant."
+  type        = bool
+  nullable    = false
+  default     = true
+}
+
 variable "agent_gateway_config" {
   description = "Agent Gateway configuration including VPC connectivity, authorization extensions, and consumer projects."
   type = object({
@@ -973,6 +980,13 @@ variable "gemini_enterprise_user_store_config" {
     )
     error_message = "enable_expired_license_auto_update and enable_license_auto_register require default_license_config to be set."
   }
+}
+
+variable "import_assistants" {
+  description = "Whether to emit declarative import blocks for managed app assistants when adopt_assistants is true. Disabled by default so offline plan-only tests and existing deployments stay unchanged; enable on the second apply to adopt auto-created default_assistant resources without manual CLI imports."
+  type        = bool
+  nullable    = false
+  default     = false
 }
 
 variable "location" {

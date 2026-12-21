@@ -107,6 +107,22 @@ locals {
       ])
     )
   }
+  # Derived solely from variables so import block keys and IDs stay plan-known.
+  _assistant_import_ids = (
+    var.adopt_assistants && var.import_assistants
+    ? {
+      for k, v in var.gemini_enterprise_apps : k => format(
+        "projects/%s/locations/%s/collections/%s/engines/%s/assistants/%s",
+        var.project_id,
+        var.location,
+        v.collection_id,
+        coalesce(v.engine_id, k),
+        v.assistant.assistant_id
+      )
+      if v.assistant != null
+    }
+    : {}
+  )
   _default_engine_features = {
     "agent-sharing-without-admin-approval" = "FEATURE_STATE_ON"
     "disable-agent-sharing"                = "FEATURE_STATE_OFF"
@@ -187,7 +203,7 @@ locals {
         || v.assistant.model_armor.enable
       )
     })
-    if v.assistant != null
+    if v.assistant != null && var.adopt_assistants
   }
   gemini_enterprise_apps_with_data_stores_reconcile = {
     for k, v in local.gemini_enterprise_apps : k => v
@@ -657,8 +673,16 @@ resource "terraform_data" "app_agent_gateway_patch" {
 }
 
 # Gemini Enterprise creates the default_assistant automatically alongside the
-# app, so Terraform adopts it rather than creating one. Import default_assistant
-# before enabling assistant on an app; ABANDON ensures it is never deleted.
+# app, so Terraform adopts it rather than creating one. Run the first apply with
+# adopt_assistants = false to create engines, then run with
+# import_assistants = true to adopt default_assistant declaratively; ABANDON
+# ensures it is never deleted.
+import {
+  for_each = local._assistant_import_ids
+  to       = google_discovery_engine_assistant.default[each.key]
+  id       = each.value
+}
+
 resource "google_discovery_engine_assistant" "default" {
   for_each                         = local.gemini_enterprise_apps_with_assistant
   project                          = var.project_id
