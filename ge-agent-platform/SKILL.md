@@ -98,6 +98,8 @@ agent_gateway_config = {
 }
 ```
 
+Set `outputs_path` to a local directory (default `null`) to write `ge-agent-platform-1-apps.auto.tfvars.json` (`agent_gateway_ids`, `agent_connectivity_template_ids`, and `agent_registry_uris`) for downstream stages instead of querying `terraform output`. Because Terraform manages the file as a `local_file`, `terraform destroy` removes it; destroy `agent-runtime/1-apps` first or keep a copy to pass via `-var-file` if tearing down out of order.
+
 ## Common Mistakes
 
 | Symptom / Error | Cause | Fix |
