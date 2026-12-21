@@ -71,7 +71,7 @@ variable "name" {
 }
 
 variable "network_attachment_id" {
-  description = "Optional existing PSC-I network attachment ID. When null and var.agent_gateway_ids is unset, this stage creates a network attachment in var.project_id targeting var.networking_config.subnet."
+  description = "Optional existing PSC-I network attachment ID, or a FAST key such as 'main/ar-ew1' (or '$psc_network_attachments:main/ar-ew1') from var.network_attachment_ids. When null and var.agent_gateway_ids is unset, this stage creates a network attachment in var.project_id targeting var.networking_config.subnet."
   type        = string
   default     = null
 }
@@ -120,7 +120,7 @@ variable "region" {
 
 # Expected keys: service-01/iac-rw
 variable "service_account_emails" {
-  description = "The service account emails."
+  description = "The service account emails. Each element is the email of the service account or the key of the map var.service_accounts."
   type        = map(string)
   nullable    = false
 }

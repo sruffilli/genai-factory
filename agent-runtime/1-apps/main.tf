@@ -13,6 +13,16 @@
 # limitations under the License.
 
 locals {
+  _network_attachment_ids = {
+    for v in flatten([
+      for vpc, attachments in var.network_attachment_ids : [
+        for k, id in coalesce(attachments, {}) : {
+          key = "${vpc}/${k}"
+          id  = id
+        } if id != null
+      ]
+    ]) : v.key => v.id
+  }
   _subnet_self_links = {
     for v in flatten([
       for vpc, subnets in var.subnet_self_links : [
@@ -37,7 +47,15 @@ locals {
   network_attachment_id = (
     local.create_network_attachment
     ? "$psc_network_attachments:${var.name}"
-    : var.network_attachment_id
+    : (
+      var.network_attachment_id == null
+      ? null
+      : lookup(
+        local._network_attachment_ids,
+        trimprefix(var.network_attachment_id, "$psc_network_attachments:"),
+        var.network_attachment_id
+      )
+    )
   )
   subnetwork = (
     var.networking_config.subnet == null

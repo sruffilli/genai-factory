@@ -107,7 +107,7 @@ Do not edit the `variables-fast.tf` file. It needs to reflect FAST standards and
 
 This stage is fully compatible with the latest tagged version of [Fabric FAST](https://github.com/GoogleCloudPlatform/cloud-foundation-fabric/tree/master/fast).
 You can create your host project and network resources by using your FAST networking stage, and your service project by using your own FAST project factory.
-Once you have completed these operations, create your `providers.tf` file and make sure you drop your `auto.tfvars.json` files from FAST inside this folder. Finally, create your `terraform.tfvars` file and reference the keys of the maps imported from FAST.
+Once you have completed these operations, create your `providers.tf` file and make sure you drop your `auto.tfvars.json` files from FAST inside this folder. Finally, create your `terraform.tfvars` file and reference the keys of the maps imported from FAST. For an existing attachment from `2-networking`, set `network_attachment_id` to a `<vpc>/<attachment>` key (or `$psc_network_attachments:<vpc>/<attachment>`) from `var.network_attachment_ids`. For the deployer service account, set `service_account_emails["service-01/iac-rw"]` to a `<project>/<sa>` key from `var.service_accounts` (for example `"prod-ar-0/iac-rw"`) or to a literal email.
 
 Do not edit the `variables-fast.tf` file, as it needs to reflect FAST standard variable names.
 <!-- BEGIN TFDOC -->
@@ -121,22 +121,24 @@ Do not edit the `variables-fast.tf` file, as it needs to reflect FAST standard v
 | [project_id](variables.tf#L100) | The project ID where to create the resources. | <code>string</code> | ✓ |  |
 | [proxy_config](variables.tf#L106) | The proxy configuration. | <code title="object&#40;&#123;&#10;  ip_address &#61; string&#10;  port       &#61; number&#10;&#125;&#41;">object&#40;&#123;&#8230;&#125;&#41;</code> | ✓ |  |
 | [region](variables.tf#L115) | The GCP region where to deploy the resources. | <code>string</code> | ✓ |  |
-| [service_account_emails](variables.tf#L122) | The service account emails. | <code>map&#40;string&#41;</code> | ✓ |  |
+| [service_account_emails](variables.tf#L122) | The service account emails. Each element is the email of the service account or the key of the map var.service_accounts. | <code>map&#40;string&#41;</code> | ✓ |  |
 | [agent_gateway_ids](variables.tf#L15) | The ids of the Agent Gateways governing the traffic to (ingress) and from (egress) the agent. Deploy them with the ge-agent-platform factory. Setting either turns PSC-I off, as the API rejects the two together: the agent then reaches the VPC through the connectivity template of the gateway. | <code title="object&#40;&#123;&#10;  egress  &#61; optional&#40;string&#41;&#10;  ingress &#61; optional&#40;string&#41;&#10;&#125;&#41;">object&#40;&#123;&#8230;&#125;&#41;</code> |  | <code>&#123;&#125;</code> |
 | [agent_runtime_config](variables.tf#L25) | The agent configuration. | <code title="object&#40;&#123;&#10;  agent_framework &#61; optional&#40;string, &#34;google-adk&#34;&#41;&#10;  auth_config &#61; optional&#40;object&#40;&#123;&#10;    allowed_oauth_client_ids &#61; optional&#40;list&#40;string&#41;, &#91;&#93;&#41;&#10;    expected_iap_audience    &#61; optional&#40;string&#41;&#10;    expected_oidc_audience   &#61; optional&#40;string&#41;&#10;  &#125;&#41;, &#123;&#125;&#41;&#10;  class_methods              &#61; optional&#40;string&#41;&#10;  enable_adk_msg_capture     &#61; optional&#40;bool, false&#41;&#10;  enable_adk_telemetry       &#61; optional&#40;bool, true&#41;&#10;  enable_psc_i               &#61; optional&#40;bool, true&#41;&#10;  enable_runtime_bound_token &#61; optional&#40;bool, false&#41;&#10;  max_instances              &#61; optional&#40;number, 5&#41;&#10;  min_instances              &#61; optional&#40;number, 1&#41;&#10;  model_location             &#61; optional&#40;string, &#34;eu&#34;&#41;&#10;  python_version             &#61; optional&#40;string, &#34;3.13&#34;&#41;&#10;&#125;&#41;">object&#40;&#123;&#8230;&#125;&#41;</code> |  | <code>&#123;&#125;</code> |
 | [dns_peering_configs](variables.tf#L48) | DNS peering configurations for the Agent Runtime network. | <code title="map&#40;object&#40;&#123;&#10;  target_network_name &#61; optional&#40;string&#41;&#10;  target_project_id   &#61; optional&#40;string&#41;&#10;&#125;&#41;&#41;">map&#40;object&#40;&#123;&#8230;&#125;&#41;&#41;</code> |  | <code title="&#123;&#10;  &#34;.&#34; &#61; &#123;&#125;&#10;&#125;">&#123;&#8230;&#125;</code> |
 | [enable_deletion_protection](variables.tf#L59) | Whether deletion protection should be enabled. | <code>bool</code> |  | <code>true</code> |
 | [name](variables.tf#L66) | The name of the agent. | <code>string</code> |  | <code>&#34;agent-0&#34;</code> |
-| [network_attachment_id](variables.tf#L73) | Optional existing PSC-I network attachment ID. When null and var.agent_gateway_ids is unset, this stage creates a network attachment in var.project_id targeting var.networking_config.subnet. | <code>string</code> |  | <code>null</code> |
+| [network_attachment_id](variables.tf#L73) | Optional existing PSC-I network attachment ID, or a FAST key such as 'main/ar-ew1' (or '$psc_network_attachments:main/ar-ew1') from var.network_attachment_ids. When null and var.agent_gateway_ids is unset, this stage creates a network attachment in var.project_id targeting var.networking_config.subnet. | <code>string</code> |  | <code>null</code> |
+| [network_attachment_ids](variables-fast.tf#L18) | Shared VPCs PSC network attachment IDs. | <code>map&#40;map&#40;string&#41;&#41;</code> |  | <code>&#123;&#125;</code> |
+| [service_accounts](variables-fast.tf#L26) | The service accounts created for this stage. | <code title="map&#40;object&#40;&#123;&#10;  email     &#61; string&#10;  iam_email &#61; string&#10;  id        &#61; string&#10;&#125;&#41;&#41;">map&#40;object&#40;&#123;&#8230;&#125;&#41;&#41;</code> |  | <code>&#123;&#125;</code> |
 | [source_config](variables.tf#L128) | The source file configurations. | <code title="object&#40;&#123;&#10;  app_path          &#61; optional&#40;string, &#34;.&#47;apps&#47;adk&#34;&#41;&#10;  entrypoint_module &#61; optional&#40;string, &#34;agent&#34;&#41;&#10;  entrypoint_object &#61; optional&#40;string, &#34;agent&#34;&#41;&#10;  requirements_path &#61; optional&#40;string, &#34;requirements.txt&#34;&#41;&#10;&#125;&#41;">object&#40;&#123;&#8230;&#125;&#41;</code> |  | <code>&#123;&#125;</code> |
-| [subnet_self_links](variables-fast.tf#L18) | Shared VPCs subnet IDs. | <code>map&#40;map&#40;string&#41;&#41;</code> |  | <code>&#123;&#125;</code> |
-| [vpc_self_links](variables-fast.tf#L26) | Shared VPC name => self link mappings. | <code>map&#40;string&#41;</code> |  | <code>&#123;&#125;</code> |
+| [subnet_self_links](variables-fast.tf#L38) | Shared VPCs subnet IDs. | <code>map&#40;map&#40;string&#41;&#41;</code> |  | <code>&#123;&#125;</code> |
+| [vpc_self_links](variables-fast.tf#L46) | Shared VPC name => self link mappings. | <code>map&#40;string&#41;</code> |  | <code>&#123;&#125;</code> |
 
 ## Outputs
 
 | name | description | sensitive |
 |---|---|:---:|
-| [agent_id](outputs.tf#L15) | The Agent Runtime agent id. |  |
-| [agent_identity](outputs.tf#L20) | The IAM principal the agent calls other services with. Use it in the Agent Registry IAM bindings of the ge-agent-platform factory. |  |
-| [commands](outputs.tf#L25) | Run the following commands when the deployment finalize the setup, deploy and test your agent. |  |
+| [agent_id](outputs.tf#L28) | The Agent Runtime agent id. |  |
+| [agent_identity](outputs.tf#L33) | The IAM principal the agent calls other services with. Use it in the Agent Registry IAM bindings of the ge-agent-platform factory. |  |
+| [commands](outputs.tf#L38) | Run the following commands when the deployment finalize the setup, deploy and test your agent. |  |
 <!-- END TFDOC -->
