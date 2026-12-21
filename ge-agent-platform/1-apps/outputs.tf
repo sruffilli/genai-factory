@@ -12,6 +12,18 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+locals {
+  _outputs_tfvars = {
+    agent_connectivity_template_ids = {
+      egress = module.agent_gateway_egress.connectivity_template_id
+    }
+    agent_gateway_ids = {
+      egress = module.agent_gateway_egress.id
+    }
+    agent_registry_uris = local.agent_registry_uris
+  }
+}
+
 output "access_policy_ids" {
   description = "The IAM v3 Access Policy resource names, keyed by policy id."
   value       = module.agent_gateway_egress.access_policy_ids
@@ -19,16 +31,12 @@ output "access_policy_ids" {
 
 output "agent_connectivity_template_ids" {
   description = "The ids of the agent connectivity templates through which the gateways reach the VPC."
-  value = {
-    egress = module.agent_gateway_egress.connectivity_template_id
-  }
+  value       = local._outputs_tfvars.agent_connectivity_template_ids
 }
 
 output "agent_gateway_ids" {
   description = "The Agent Gateway ids. Pass them to the agent-runtime factory to govern the traffic of an agent."
-  value = {
-    egress = module.agent_gateway_egress.id
-  }
+  value       = local._outputs_tfvars.agent_gateway_ids
 }
 
 output "agent_registry_service_names" {
@@ -41,7 +49,7 @@ output "agent_registry_service_names" {
 
 output "agent_registry_uris" {
   description = "The Agent Registry URIs."
-  value       = local.agent_registry_uris
+  value       = local._outputs_tfvars.agent_registry_uris
 }
 
 output "gemini_enterprise_acl_config_id" {
@@ -133,4 +141,14 @@ output "model_armor_template_names" {
 output "policy_binding_ids" {
   description = "The IAM v3 Policy Binding resource names, keyed by policy id."
   value       = module.agent_gateway_egress.policy_binding_ids
+}
+
+resource "local_file" "tfvars" {
+  count           = var.outputs_path != null ? 1 : 0
+  file_permission = "0644"
+  filename = format(
+    "%s/ge-agent-platform-1-apps.auto.tfvars.json",
+    trimsuffix(pathexpand(var.outputs_path), "/")
+  )
+  content = jsonencode(local._outputs_tfvars)
 }

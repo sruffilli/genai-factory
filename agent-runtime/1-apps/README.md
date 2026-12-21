@@ -36,13 +36,15 @@ Once you deploy the agents, use these sample commands to test them:
 
 Set `var.agent_gateway_ids` to route the agent traffic through an [Agent Gateway](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/agent-gateway-overview): `egress` governs the calls the agent makes, `ingress` the calls it receives. Both are optional, and the agent runs without either of them.
 
-Gateway ids come from the `agent_gateway_ids` output of the [ge-agent-platform](../../ge-agent-platform/README.md) factory:
+Gateway ids come from the `agent_gateway_ids` output of the [ge-agent-platform](../../ge-agent-platform/README.md) factory (or automatically from `ge-agent-platform-1-apps.auto.tfvars.json` when `var.outputs_path` is set in `ge-agent-platform/1-apps`):
 
 ```hcl
 agent_gateway_ids = {
   egress = "projects/my-project/locations/europe-west1/agentGateways/geap"
 }
 ```
+
+When using `outputs_path`, destroy this stage before `ge-agent-platform/1-apps` (or keep a backup copy passed via `-var-file`), because destroying `ge-agent-platform/1-apps` deletes the generated file. See [Teardown](../README.md#teardown) for the full reverse-order teardown sequence and caveats.
 
 An egress gateway only lets the agent reach destinations it is authorized for. Grant that authorization in the `ge-agent-platform` stage, naming the agent by the `agent_identity` output of this stage. When this stage deploys in a different project from `ge-agent-platform`, add this project's numeric project number (`var.number`) to `var.agent_gateway_config.consumer_project_numbers` in `ge-agent-platform/1-apps` so the Vertex AI service agent can read the gateway during deployment.
 

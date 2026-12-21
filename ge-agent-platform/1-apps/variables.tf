@@ -1265,6 +1265,19 @@ variable "oauth_config" {
   }
 }
 
+variable "outputs_path" {
+  description = "Optional local directory where ge-agent-platform-1-apps.auto.tfvars.json is written for downstream stages such as agent-runtime. Leave null to disable."
+  type        = string
+  default     = null
+
+  validation {
+    condition = (
+      var.outputs_path == null || trimspace(var.outputs_path) != ""
+    )
+    error_message = "The outputs_path must be null or a non-empty directory path."
+  }
+}
+
 variable "project_id" {
   description = "The id of the project where to create the resources."
   type        = string
