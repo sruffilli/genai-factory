@@ -26,12 +26,5 @@ services:
   - networksecurity.googleapis.com
   - networkservices.googleapis.com
 
-# Grant roles
-iam_by_principals:
-  $iam_principals:service_accounts/service-01/iac-rw:
-    # Allows creating the PSC-I network attachment in the shared VPC
-    - roles/compute.networkUser
-  # Service agent roles needed for Agent Runtime PSC-I.
-  $iam_principals:service_agents/service-01/aiplatform:
-    - roles/compute.networkUser
-    - roles/dns.peer
+shared_vpc_host_config:
+  enabled: true

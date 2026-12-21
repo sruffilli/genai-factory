@@ -66,8 +66,20 @@ service_accounts:
   # Automation SAs
   iac-rw: {}
 
-# Grant roles
-iam_by_principals:
+shared_vpc_service_config:
+  host_project: $project_ids:host
+  network_users:
+    # Allows creating the PSC-I network attachment in the shared VPC
+    - $iam_principals:service_accounts/_self_/iac-rw
+  service_agent_iam:
+    # Service agent roles needed for Agent Runtime PSC-I.
+    roles/compute.networkUser:
+      - $service_agents:aiplatform
+    roles/dns.peer:
+      - $service_agents:aiplatform
+
+# Grant roles (additive so existing members are preserved on project_reuse)
+iam_by_principals_additive:
   $iam_principals:service_accounts/_self_/iac-rw:
     - roles/artifactregistry.admin
     - roles/aiplatform.admin
@@ -86,10 +98,9 @@ iam_by_principals:
 
 # Delegated grant: iac-rw can set project IAM, but the condition limits it to
 # granting the agent identity the role it needs in 1-apps.
-iam_bindings:
+iam_bindings_additive:
   iac_rw_project_iam_delegated:
-    members:
-      - $iam_principals:service_accounts/_self_/iac-rw
+    member: $iam_principals:service_accounts/_self_/iac-rw
     role: roles/resourcemanager.projectIamAdmin
     condition:
       title: iac_rw_delegated_grants

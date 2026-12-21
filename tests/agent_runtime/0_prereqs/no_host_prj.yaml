@@ -67,6 +67,11 @@ values:
       - serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
     role: roles/storage.objectUser
     timeouts:
+  module.projects.module.projects-iam["service-01"].google_compute_shared_vpc_service_project.shared_vpc_service[0]:
+    deletion_policy:
+    host_project: host-prj
+    service_project: your-prefix-gf-ar-0
+    timeouts:
   module.projects.module.projects-iam["service-01"].google_org_policy_policy.default["compute.restrictSharedVpcSubnetworks"]:
     dry_run_spec: []
     name: projects/your-prefix-gf-ar-0/policies/compute.restrictSharedVpcSubnetworks
@@ -85,67 +90,76 @@ values:
                   - projects/host-prj/regions/europe-west1/subnetworks/sub-0
                 denied_values:
     timeouts:
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["$custom_roles:psc_manager"]:
-    condition: []
-    project: your-prefix-gf-ar-0
-    role: projects/your-prefix-gf-ar-0/roles/psc_manager
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/aiplatform.admin"]:
-    condition: []
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
-    project: your-prefix-gf-ar-0
-    role: roles/aiplatform.admin
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/artifactregistry.admin"]:
-    condition: []
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
-    project: your-prefix-gf-ar-0
-    role: roles/artifactregistry.admin
-  ? module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/cloudbuild.builds.editor"]
-  : condition: []
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
-    project: your-prefix-gf-ar-0
-    role: roles/cloudbuild.builds.editor
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/datastore.owner"]:
-    condition: []
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
-    project: your-prefix-gf-ar-0
-    role: roles/datastore.owner
-  ? module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/serviceusage.serviceUsageAdmin"]
-  : condition: []
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
-    project: your-prefix-gf-ar-0
-    role: roles/serviceusage.serviceUsageAdmin
-  ? module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/serviceusage.serviceUsageConsumer"]
-  : condition: []
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
-    project: your-prefix-gf-ar-0
-    role: roles/serviceusage.serviceUsageConsumer
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/storage.admin"]:
-    condition: []
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
-    project: your-prefix-gf-ar-0
-    role: roles/storage.admin
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.authoritative["roles/storage.objectUser"]:
-    condition: []
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
-    project: your-prefix-gf-ar-0
-    role: roles/storage.objectUser
-  module.projects.module.projects-iam["service-01"].google_project_iam_binding.bindings["iac_rw_project_iam_delegated"]:
+  module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iac_rw_project_iam_delegated"]:
     condition:
       - description: Automation service account delegated grants.
         expression: api.getAttribute('iam.googleapis.com/modifiedGrantsByRole', []).hasOnly(['roles/datastore.user'])
         title: iac_rw_delegated_grants
-    members:
-      - serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
+    member: serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
     project: your-prefix-gf-ar-0
     role: roles/resourcemanager.projectIamAdmin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-$custom_roles:psc_manager"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
+    project: your-prefix-gf-ar-0
+    role: projects/your-prefix-gf-ar-0/roles/psc_manager
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/aiplatform.admin"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
+    project: your-prefix-gf-ar-0
+    role: roles/aiplatform.admin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/artifactregistry.admin"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
+    project: your-prefix-gf-ar-0
+    role: roles/artifactregistry.admin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/cloudbuild.builds.editor"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
+    project: your-prefix-gf-ar-0
+    role: roles/cloudbuild.builds.editor
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/datastore.owner"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
+    project: your-prefix-gf-ar-0
+    role: roles/datastore.owner
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/serviceusage.serviceUsageAdmin"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
+    project: your-prefix-gf-ar-0
+    role: roles/serviceusage.serviceUsageAdmin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/serviceusage.serviceUsageConsumer"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
+    project: your-prefix-gf-ar-0
+    role: roles/serviceusage.serviceUsageConsumer
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/storage.admin"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
+    project: your-prefix-gf-ar-0
+    role: roles/storage.admin
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_accounts/_self_/iac-rw-roles/storage.objectUser"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
+    project: your-prefix-gf-ar-0
+    role: roles/storage.objectUser
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.bindings["iam-bpa:$iam_principals:service_agents/_self_/aiplatform-$custom_roles:psc_manager"]
+  : condition: []
+    project: your-prefix-gf-ar-0
+    role: projects/your-prefix-gf-ar-0/roles/psc_manager
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.shared_vpc_host_iam["$iam_principals:service_accounts/_self_/iac-rw"]
+  : condition: []
+    member: serviceAccount:iac-rw@your-prefix-gf-ar-0.iam.gserviceaccount.com
+    project: host-prj
+    role: roles/compute.networkUser
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.shared_vpc_host_robots["roles/compute.networkUser:aiplatform"]
+  : condition: []
+    project: host-prj
+    role: roles/compute.networkUser
+  ? module.projects.module.projects-iam["service-01"].google_project_iam_member.shared_vpc_host_robots["roles/dns.peer:aiplatform"]
+  : condition: []
+    project: host-prj
+    role: roles/dns.peer
   module.projects.module.projects["service-01"].data.google_logging_project_settings.logging_sa[0]:
     project: your-prefix-gf-ar-0
   module.projects.module.projects["service-01"].data.google_storage_project_service_account.gcs_sa[0]:
@@ -442,12 +456,12 @@ values:
     triggers_replace:
 
 counts:
+  google_compute_shared_vpc_service_project: 1
   google_logging_project_settings: 1
   google_org_policy_policy: 1
   google_project: 1
-  google_project_iam_binding: 10
   google_project_iam_custom_role: 1
-  google_project_iam_member: 27
+  google_project_iam_member: 41
   google_project_service: 15
   google_project_service_identity: 7
   google_service_account: 1
@@ -457,7 +471,7 @@ counts:
   google_storage_project_service_account: 1
   local_file: 2
   modules: 5
-  resources: 72
+  resources: 77
   terraform_data: 2
 
 outputs:
