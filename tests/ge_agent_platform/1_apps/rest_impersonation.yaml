@@ -1,0 +1,356 @@
+---
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+values:
+  google_agent_registry_service.agent_registry_services["weather-mcp"]:
+    agent_spec: []
+    deletion_policy: PREVENT
+    description:
+    display_name: Weather MCP Server
+    endpoint_spec: []
+    interfaces:
+      - protocol_binding: JSONRPC
+        url: https://weather-mcp.example.com/mcp
+    location: europe-west1
+    mcp_server_spec:
+      - content: '{}'
+        type: TOOL_SPEC
+    project: test-gf-geap-0
+    service_id: weather-mcp
+    timeouts:
+  google_compute_network_attachment.agw_network_attachment:
+    connection_preference: ACCEPT_MANUAL
+    deletion_policy: DELETE
+    description:
+    name: agw-geap
+    producer_accept_lists:
+      - test-gf-geap-0
+    producer_reject_lists:
+    project: test-gf-geap-0
+    region: europe-west1
+    subnetworks:
+      - projects/test-gf-geap-hp-0/regions/europe-west1/subnetworks/sub-0
+    timeouts:
+  google_discovery_engine_data_connector.default["confluence"]:
+    action_config: []
+    auto_run_disabled:
+    bap_config: []
+    collection_display_name: Confluence+Cloud
+    collection_id: confluence
+    connector_modes:
+      - DATA_INGESTION
+    data_source: confluence
+    deletion_policy: PREVENT
+    destination_configs: []
+    entities:
+      - entity_name: page
+        params:
+    incremental_refresh_interval:
+    incremental_sync_disabled:
+    json_params:
+    kms_key_name:
+    location: eu
+    params:
+      api_token: projects/test-gf-geap-0/secrets/confluence-token/versions/1
+      auth_type: BASIC_AUTH
+      instance_uri: https://example.atlassian.net
+      user_account: admin@example.com
+    project: test-gf-geap-0
+    refresh_interval: 86400s
+    static_ip_enabled: false
+    sync_mode: PERIODIC
+    tag: confluence
+    timeouts:
+  google_discovery_engine_data_connector.mcp["weather-mcp/ge-app-main"]:
+    action_config:
+      - action_params:
+          auth_type: NO_AUTH
+          instance_uri: https://weather-mcp.example.com/mcp
+          mcp_server_source: BYO_MCP
+        create_bap_connection: true
+    auto_run_disabled:
+    bap_config: []
+    collection_display_name: Weather+MCP+Server
+    collection_id: weather-mcp-ge-app-main
+    connector_modes:
+      - FEDERATED
+    data_source: custom_mcp
+    deletion_policy: PREVENT
+    destination_configs: []
+    entities:
+      - entity_name: mcp_data
+        params:
+    incremental_refresh_interval:
+    incremental_sync_disabled:
+    json_params:
+    kms_key_name:
+    location: eu
+    params:
+      oauth_access_token: none
+    project: test-gf-geap-0
+    refresh_interval: 86400s
+    static_ip_enabled: false
+    sync_mode:
+    tag: weather-mcp-ge-app-main
+    timeouts:
+  google_discovery_engine_data_store.companion["ge-app-single"]:
+    acl_enabled:
+    content_config: NO_CONTENT
+    create_advanced_site_search: false
+    data_store_id: ge-app-single-companion
+    deletion_policy: DELETE
+    display_name: Single Store App-companion
+    document_processing_config: []
+    industry_vertical: GENERIC
+    kms_key_name:
+    location: eu
+    project: test-gf-geap-0
+    skip_default_schema_creation: false
+    solution_types:
+      - SOLUTION_TYPE_SEARCH
+    timeouts:
+  google_discovery_engine_data_store.default["kb-docs"]:
+    acl_enabled:
+    content_config: NO_CONTENT
+    create_advanced_site_search: false
+    data_store_id: kb-docs
+    deletion_policy: PREVENT
+    display_name: Knowledge Base Docs
+    document_processing_config: []
+    industry_vertical: GENERIC
+    kms_key_name:
+    location: eu
+    project: test-gf-geap-0
+    skip_default_schema_creation: false
+    solution_types:
+      - SOLUTION_TYPE_SEARCH
+    timeouts:
+  google_discovery_engine_search_engine.default["ge-app-main"]:
+    app_type: APP_TYPE_INTRANET
+    collection_id: default_collection
+    common_config: []
+    data_store_ids: []
+    deletion_policy: PREVENT
+    disable_analytics:
+    display_name: Gemini Enterprise Main
+    engine_id: ge-app-main
+    industry_vertical: GENERIC
+    kms_key_name:
+    location: eu
+    procurement_contact_emails:
+    project: test-gf-geap-0
+    search_engine_config:
+      - search_add_ons:
+          - SEARCH_ADD_ON_LLM
+        search_tier: SEARCH_TIER_ENTERPRISE
+    timeouts:
+  google_discovery_engine_search_engine.default["ge-app-single"]:
+    app_type: APP_TYPE_INTRANET
+    collection_id: default_collection
+    common_config: []
+    data_store_ids: []
+    deletion_policy: PREVENT
+    disable_analytics:
+    display_name: Single Store App
+    engine_id: ge-app-single
+    industry_vertical: GENERIC
+    kms_key_name:
+    location: eu
+    procurement_contact_emails:
+    project: test-gf-geap-0
+    search_engine_config:
+      - search_add_ons:
+          - SEARCH_ADD_ON_LLM
+        search_tier: SEARCH_TIER_ENTERPRISE
+    timeouts:
+  module.agent_gateway_egress.google_network_security_authz_policy.iap[0]:
+    action: CUSTOM
+    custom_provider:
+      - authz_extension:
+          - {}
+        cloud_iap: []
+    deletion_policy: DELETE
+    description:
+    effective_labels:
+      goog-terraform-provisioned: 'true'
+    http_rules: []
+    labels:
+    location: europe-west1
+    name: agw-geap-iap
+    network_rules: []
+    policy_profile: REQUEST_AUTHZ
+    project: test-gf-geap-0
+    target:
+      - load_balancing_scheme:
+    terraform_labels:
+      goog-terraform-provisioned: 'true'
+    timeouts:
+  module.agent_gateway_egress.google_network_services_agent_connectivity_template.default[0]:
+    access_path: AGENT_TO_ANYWHERE
+    access_types:
+      - PRIVATE
+    agent_compute:
+    agent_connectivity_template_id: agw-geap
+    deletion_policy: DELETE
+    deployment_model:
+    description: Terraform managed.
+    effective_labels:
+      goog-terraform-provisioned: 'true'
+    egress_network_config:
+      - dns_peering_config: []
+        tls_config: []
+        vpc_egress: ALL_TRAFFIC
+    labels:
+    location: europe-west1
+    project: test-gf-geap-0
+    terraform_labels:
+      goog-terraform-provisioned: 'true'
+    timeouts:
+  module.agent_gateway_egress.google_network_services_agent_gateway.default:
+    agent_connectivity_template: projects/1234567890/locations/europe-west1/agentConnectivityTemplates/agw-geap
+    deletion_policy: DELETE
+    description: Terraform managed.
+    effective_labels:
+      goog-terraform-provisioned: 'true'
+    google_managed:
+      - governed_access_path: AGENT_TO_ANYWHERE
+    labels:
+    location: europe-west1
+    name: agw-geap
+    network_config: []
+    project: test-gf-geap-0
+    protocols:
+    registries:
+      - //agentregistry.googleapis.com/projects/test-gf-geap-0/locations/europe-west1
+    self_managed: []
+    terraform_labels:
+      goog-terraform-provisioned: 'true'
+    timeouts:
+  module.agent_gateway_egress.google_network_services_authz_extension.iap[0]:
+    authority:
+    deletion_policy: DELETE
+    description:
+    effective_labels:
+      goog-terraform-provisioned: 'true'
+    fail_open: false
+    forward_attributes:
+    forward_headers:
+    labels:
+    load_balancing_scheme:
+    location: europe-west1
+    metadata:
+      iapPolicyVersion: V2
+    name: agw-geap-iap
+    project: test-gf-geap-0
+    service: iap.googleapis.com
+    terraform_labels:
+      goog-terraform-provisioned: 'true'
+    timeout: 2s
+    timeouts:
+  terraform_data.app_agent_gateway_patch["ge-app-main"]:
+    input:
+    output:
+    triggers_replace:
+      collection_id: default_collection
+  terraform_data.app_data_stores["ge-app-main"]:
+    input:
+    output:
+    triggers_replace:
+      collection_id: default_collection
+      data_store_ids: '["confluence_page","weather-mcp-ge-app-main_mcp_data"]'
+      native_stores: '[]'
+  terraform_data.app_data_stores["ge-app-single"]:
+    input:
+    output:
+    triggers_replace:
+      collection_id: default_collection
+      connectors: '[]'
+      data_store_ids: '["ge-app-single-companion","kb-docs"]'
+      mcp_connectors: '[]'
+  terraform_data.companion_data_store_detach["ge-app-single"]:
+    input:
+      data_store_ids:
+        - ge-app-single-companion
+      deletion_policy: DELETE
+      impersonate_service_account: iac-rw@my-project-id.iam.gserviceaccount.com
+      location: eu
+      project: test-gf-geap-0
+  terraform_data.data_connector_detach["confluence"]:
+    input:
+      data_store_ids:
+        -
+      deletion_policy: PREVENT
+      impersonate_service_account: iac-rw@my-project-id.iam.gserviceaccount.com
+      location: eu
+      project: test-gf-geap-0
+  terraform_data.data_store_detach["kb-docs"]:
+    input:
+      data_store_ids:
+        - kb-docs
+      deletion_policy: PREVENT
+      impersonate_service_account: iac-rw@my-project-id.iam.gserviceaccount.com
+      location: eu
+      project: test-gf-geap-0
+  terraform_data.mcp_agent_gateway_patch["weather-mcp/ge-app-main"]:
+    input:
+    output:
+    triggers_replace:
+      patch_body: 7a51f5089b1293d153cf00f6f7f41d09f343bb897ac346624712ed3012dcb709
+  terraform_data.mcp_data_connector_detach["weather-mcp/ge-app-main"]:
+    input:
+      data_store_ids:
+        - weather-mcp-ge-app-main_mcp_data
+      deletion_policy: PREVENT
+      impersonate_service_account: iac-rw@my-project-id.iam.gserviceaccount.com
+      location: eu
+      project: test-gf-geap-0
+
+counts:
+  google_agent_registry_service: 1
+  google_compute_network_attachment: 1
+  google_discovery_engine_data_connector: 2
+  google_discovery_engine_data_store: 2
+  google_discovery_engine_search_engine: 2
+  google_network_security_authz_policy: 1
+  google_network_services_agent_connectivity_template: 1
+  google_network_services_agent_gateway: 1
+  google_network_services_authz_extension: 1
+  modules: 1
+  resources: 20
+  terraform_data: 8
+
+outputs:
+  access_policy_ids: {}
+  agent_connectivity_template_ids:
+    egress: projects/1234567890/locations/europe-west1/agentConnectivityTemplates/agw-geap
+  agent_gateway_ids: __missing__
+  agent_registry_service_names: __missing__
+  agent_registry_uris:
+    eu: //agentregistry.googleapis.com/projects/test-gf-geap-0/locations/eu
+    global: //agentregistry.googleapis.com/projects/test-gf-geap-0/locations/global
+    regional: //agentregistry.googleapis.com/projects/test-gf-geap-0/locations/europe-west1
+    us: //agentregistry.googleapis.com/projects/test-gf-geap-0/locations/us
+  gemini_enterprise_acl_config_id:
+  gemini_enterprise_antigravity_principals: []
+  gemini_enterprise_app_iam_principals: []
+  gemini_enterprise_app_names: __missing__
+  gemini_enterprise_assistant_names: {}
+  gemini_enterprise_cmek_config_id:
+  gemini_enterprise_data_connector_names: __missing__
+  gemini_enterprise_data_store_names: __missing__
+  gemini_enterprise_user_store_id:
+  gemini_enterprise_widget_config_names: {}
+  model_armor_template_names: {}
+  policy_binding_ids: {}
