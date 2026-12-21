@@ -54,7 +54,7 @@ gemini_enterprise_apps = {
 }
 ```
 
-Gemini Enterprise uses a generic Discovery Engine search engine with `app_type` set to `APP_TYPE_INTRANET`, which this stage configures automatically. Native data stores (`var.gemini_enterprise_data_stores`), pre-existing store IDs (`gemini_enterprise_apps[*].data_store_ids`), first-party/third-party data connectors (`var.gemini_enterprise_data_connectors[*].app_ids`), and Custom MCP server data connectors (`var.agent_registry_services[*].agent_gateway_app_ids`) targeting an app are attached and detached via `terraform_data.app_data_stores` without coupling the search engine's lifecycle to store or connector lifecycles. Whenever an app resolves to exactly `1` attached store, Terraform automatically creates an empty `NO_CONTENT` companion store (`<engine_id>-companion`) to satisfy Discovery Engine's `0` or `>= 2` `dataStoreIds` API constraint.
+Gemini Enterprise uses a generic Discovery Engine search engine with `app_type` set to `APP_TYPE_INTRANET`, which this stage configures automatically. Native data stores (`var.gemini_enterprise_data_stores`), pre-existing store IDs (`gemini_enterprise_apps[*].data_store_ids`), first-party/third-party data connectors (`var.gemini_enterprise_data_connectors[*].app_ids`), and Custom MCP server data connectors (`var.agent_registry_services[*].agent_gateway_app_ids`) targeting an app are attached via `terraform_data.app_data_stores` so `data_store_ids` changes do not modify or replace the search engine. `google_discovery_engine_search_engine.default` depends on `google_discovery_engine_data_store.default` and `google_discovery_engine_data_store.companion` so a full `terraform destroy` deletes engines before managed and companion data stores (and stops before deleting companion stores when `enable_deletion_protection` is `true` and the stage manages at least one `google_discovery_engine_search_engine.default`), while data connectors remain decoupled so targeted connector destruction does not affect the search engine. Whenever an app resolves to exactly `1` attached store, Terraform automatically creates an empty `NO_CONTENT` companion store (`<engine_id>-companion`) to satisfy Discovery Engine's `0` or `>= 2` `dataStoreIds` API constraint.
 
 ### Location-Level User Store and CMEK
 
@@ -195,7 +195,9 @@ gemini_enterprise_data_stores = {
 }
 ```
 
-When `json_schema` is set, `skip_default_schema_creation` automatically defaults to `true` and Terraform creates the corresponding `google_discovery_engine_schema`. Removing a data store automatically detaches it from any referencing engines before deletion.
+When `json_schema` is set, `skip_default_schema_creation` automatically defaults to `true` and Terraform creates the corresponding `google_discovery_engine_schema`. Removing a data store automatically detaches it from any referencing engines before deletion. To remove a single data store without destroying the search engine, remove it from `var.gemini_enterprise_data_stores` (and from `gemini_enterprise_apps[*].data_store_ids` if listed there) and run `terraform apply` instead of `terraform destroy -target` on the data store (which pulls in all managed search engines in the stage).
+
+The destroy-time detach provisioners on data stores and connectors read `GOOGLE_OAUTH_ACCESS_TOKEN`, `GOOGLE_IMPERSONATE_SERVICE_ACCOUNT`, or `CLOUDSDK_AUTH_IMPERSONATE_SERVICE_ACCOUNT` in that order (and `GOOGLE_BILLING_PROJECT` or `CLOUDSDK_BILLING_QUOTA_PROJECT` for `X-Goog-User-Project`). If none of those auth variables is set, the hook logs a warning and uses ambient `gcloud` (or application-default) credentials because provider `impersonate_service_account` does not propagate to `local-exec`. When an impersonation variable is set, token lookup fails instead of falling back to ambient credentials.
 
 ## First-Party and Third-Party Data Connectors
 
