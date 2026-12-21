@@ -12,6 +12,19 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+locals {
+  # Extract service account emails from var.service_accounts, if any.
+  _service_account_emails = {
+    for k, v in var.service_accounts : k => v.email
+  }
+  # If the emails provided by the user are keys of var.service_accounts,
+  # return the corresponding value, otherwise keep the email.
+  service_account_emails = {
+    for k, v in var.service_account_emails
+    : k => lookup(local._service_account_emails, v, v)
+  }
+}
+
 output "agent_id" {
   description = "The Agent Runtime agent id."
   value       = module.agent.id
@@ -29,7 +42,7 @@ output "commands" {
   # Substitute the app folder and other options as needed.
   # Alternatively, deploy the application through your CI/CD pipeline.
 
-  ACCESS_TOKEN=$(gcloud auth application-default print-access-token --impersonate-service-account=${var.service_account_emails["service-01/iac-rw"]})
+  ACCESS_TOKEN=$(gcloud auth application-default print-access-token --impersonate-service-account=${local.service_account_emails["service-01/iac-rw"]})
 
   # Override var.source_config.app_path if you want to deploy a different application
   cd ${var.source_config.app_path} && COPYFILE_DISABLE=1 tar -czf ${local.tar_gz_file_name} * &&

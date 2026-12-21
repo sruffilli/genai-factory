@@ -15,6 +15,26 @@
 # These variables are automatically populated when using the FAST framework.
 # Ignore if not used.
 
+variable "network_attachment_ids" {
+  # tfdoc:variable:source 2-networking
+  description = "Shared VPCs PSC network attachment IDs."
+  type        = map(map(string))
+  nullable    = false
+  default     = {}
+}
+
+variable "service_accounts" {
+  # tfdoc:variable:source 2-project-factory
+  description = "The service accounts created for this stage."
+  type = map(object({
+    email     = string
+    iam_email = string
+    id        = string
+  }))
+  nullable = false
+  default  = {}
+}
+
 variable "subnet_self_links" {
   # tfdoc:variable:source 2-networking
   description = "Shared VPCs subnet IDs."

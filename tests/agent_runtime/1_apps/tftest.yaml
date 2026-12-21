@@ -18,6 +18,7 @@ module: agent-runtime/1-apps
 tests:
   simple:
   fast:
+  fast_refs:
   a2a:
   agent_gateways:
   existing_network_attachment:
